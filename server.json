@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.kc-3333/linecut-mcp",
+  "title": "Linecut SVG Icons",
+  "description": "Free MIT SVG icons via stdio MCP, CLI, ESM, and OpenAI-compatible function calling.",
+  "version": "1.0.0",
+  "websiteUrl": "https://linecut.dev",
+  "repository": {
+    "url": "https://github.com/kc-3333/linecut-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "linecut-mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

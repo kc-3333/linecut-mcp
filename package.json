@@ -42,11 +42,13 @@
     "linecut-icons": "./bin/cli.mjs"
   },
   "files": [
+    "assets/",
     "bin/",
     "src/",
     "data/",
     "SKILL.md",
     "llms.txt",
+    "server.json",
     "README.md",
     "LICENSE"
   ],

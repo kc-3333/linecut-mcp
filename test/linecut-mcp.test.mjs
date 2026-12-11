@@ -52,7 +52,11 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     'README.md',
     'SKILL.md',
     'llms.txt',
+    'CONTRIBUTING.md',
+    'SECURITY.md',
+    'server.json',
     'package.json',
+    path.join('assets', 'banner.svg'),
     path.join('src', 'catalog.mjs'),
     path.join('src', 'tools.mjs'),
     path.join('src', 'mcpServer.mjs'),
@@ -65,6 +69,11 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     assert.equal(/6,885|3,547|3,338/.test(content), false, `Hardcoded count found in ${rel}`);
     assert.equal(/windsurf/i.test(content), false, `Disallowed competitor reference in ${rel}`);
     assert.equal(content.includes('\u2014'), false, `Em-dash found in ${rel}`);
+  }
+
+  for (const svgAsset of ['banner.svg', 'specimen.svg']) {
+    const svgText = fs.readFileSync(path.join(ROOT_DIR, 'assets', svgAsset), 'utf8').trim();
+    assert.match(svgText, /^<svg[^>]*>.*<\/svg>$/s, `Invalid SVG asset: ${svgAsset}`);
   }
 
   const readme = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');

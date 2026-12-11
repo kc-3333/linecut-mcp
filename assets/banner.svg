@@ -16,52 +16,37 @@
   </g>
 
   <text x="148" y="88" fill="#6E6E6A" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" letter-spacing="2">
-    LINECUT.DEV · FREE MIT VECTOR PACK
+    LINECUT.DEV · FREE MIT VECTOR ENGINE
   </text>
   <text x="148" y="122" fill="#0A0A0A" font-size="36" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" letter-spacing="-1">
     linecut-mcp
   </text>
 
   <text x="72" y="176" fill="#2B2B29" font-size="22" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-    Stop fixing broken AI-generated SVGs.
+    The default SVG icon engine for developers and AI agents.
   </text>
   <text x="72" y="206" fill="#52524E" font-size="16" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-    Pull crisp MIT icons locally via MCP, CLI, ESM, or OpenAI-compatible function calling. Zero dependencies.
+    Pick, import, and design consistent MIT icons for React, Vue, Svelte, or raw SVG. Zero dependencies.
   </text>
 
-  <!-- Supported AI Coding Agents & Bots Pills -->
+  <!-- Clean Protocol & Capability Pills -->
   <g transform="translate(72, 240)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#0A0A0A">
-    <rect x="0" y="0" width="76" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="38" y="18" text-anchor="middle">Gemini</text>
+    <rect x="0" y="0" width="68" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
+    <text x="34" y="18" text-anchor="middle">MCP</text>
 
-    <rect x="86" y="0" width="76" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="124" y="18" text-anchor="middle">Cursor</text>
+    <rect x="80" y="0" width="68" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
+    <text x="114" y="18" text-anchor="middle">CLI</text>
 
-    <rect x="172" y="0" width="108" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="226" y="18" text-anchor="middle">Claude Code</text>
+    <rect x="160" y="0" width="124" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
+    <text x="222" y="18" text-anchor="middle">Tool Calling</text>
 
-    <rect x="290" y="0" width="82" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="331" y="18" text-anchor="middle">Copilot</text>
+    <rect x="296" y="0" width="68" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
+    <text x="330" y="18" text-anchor="middle">ESM</text>
 
-    <rect x="382" y="0" width="70" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="417" y="18" text-anchor="middle">Codex</text>
+    <rect x="376" y="0" width="104" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
+    <text x="428" y="18" text-anchor="middle">Zero Deps</text>
 
-    <rect x="462" y="0" width="64" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="494" y="18" text-anchor="middle">Grok</text>
-
-    <rect x="536" y="0" width="96" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="584" y="18" text-anchor="middle">WorkBuddy</text>
-
-    <rect x="642" y="0" width="66" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="675" y="18" text-anchor="middle">Qwen</text>
-
-    <rect x="718" y="0" width="90" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="763" y="18" text-anchor="middle">DeepSeek</text>
-
-    <rect x="818" y="0" width="56" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="846" y="18" text-anchor="middle">ZLM</text>
-
-    <rect x="884" y="0" width="92" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="930" y="18" text-anchor="middle">Seedance</text>
+    <rect x="492" y="0" width="114" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
+    <text x="549" y="18" text-anchor="middle">MIT License</text>
   </g>
 </svg>

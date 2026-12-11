@@ -77,20 +77,14 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
   }
 
   const readme = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');
-  for (const agent of [
-    'Gemini',
-    'Cursor',
-    'Claude Code',
-    'GitHub Copilot',
-    'Codex',
-    'Grok',
-    'WorkBuddy',
-    'Qwen',
-    'DeepSeek',
-    'ZLM',
-    'Seedance',
+  for (const section of [
+    'MCP Server',
+    'CLI',
+    'Function Calling',
+    'Direct JS / ESM Import',
+    'https://linecut.dev',
   ]) {
-    assert.ok(readme.includes(agent), `README.md missing integration mention for ${agent}`);
+    assert.ok(readme.includes(section), `README.md missing expected section: ${section}`);
   }
 });
 

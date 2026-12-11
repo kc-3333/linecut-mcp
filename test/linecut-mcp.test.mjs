@@ -1,0 +1,220 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawn } from 'node:child_process';
+import {
+  executeTool,
+  getIconByName,
+  listCategories,
+  MCP_TOOL_DEFINITIONS,
+  OPENAI_TOOL_SCHEMAS,
+  renderIconComponent,
+  renderIconSvg,
+  searchIcons,
+} from '../src/index.mjs';
+
+const ROOT_DIR = path.resolve(import.meta.dirname, '..');
+const CLI_PATH = path.join(ROOT_DIR, 'bin', 'cli.mjs');
+
+test('free-icons.json strictly excludes Pro icons, Pro categories, and Pro duotone geometry', () => {
+  const catalog = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, 'data', 'free-icons.json'), 'utf8')
+  );
+  assert.ok(Array.isArray(catalog.icons) && catalog.icons.length > 3000);
+  assert.ok(Array.isArray(catalog.categories) && catalog.categories.length > 10);
+
+  const forbiddenCategories = new Set([
+    'US Stocks',
+    'S&P 500',
+    'HK Stocks',
+    'Hang Seng Index',
+    'AI & Dev',
+    'Occupations',
+    'Mascots',
+  ]);
+
+  for (const cat of catalog.categories) {
+    assert.equal(forbiddenCategories.has(cat.name), false, `Forbidden Pro category: ${cat.name}`);
+  }
+
+  for (const icon of catalog.icons) {
+    assert.equal(icon.t, undefined, `Pro tier field leaked on ${icon.n}`);
+    assert.equal(icon.d, undefined, `Pro duotone field leaked on ${icon.n}`);
+    assert.equal(icon.tk, undefined, `Stock ticker field leaked on ${icon.n}`);
+    assert.equal(forbiddenCategories.has(icon.c), false, `Pro item category leaked on ${icon.n}`);
+    assert.ok(Array.isArray(icon.p) && icon.p.length > 0, `Empty geometry on ${icon.n}`);
+  }
+});
+
+test('public repo copy is clean: zero private email, zero hardcoded counts, zero em-dashes, includes all bots', () => {
+  const filesToCheck = [
+    'README.md',
+    'SKILL.md',
+    'llms.txt',
+    'package.json',
+    path.join('src', 'catalog.mjs'),
+    path.join('src', 'tools.mjs'),
+    path.join('src', 'mcpServer.mjs'),
+    path.join('bin', 'cli.mjs'),
+  ];
+
+  for (const rel of filesToCheck) {
+    const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+    assert.equal(/kokcheanchia/i.test(content), false, `Private email found in ${rel}`);
+    assert.equal(/6,885|3,547|3,338/.test(content), false, `Hardcoded count found in ${rel}`);
+    assert.equal(/windsurf/i.test(content), false, `Disallowed competitor reference in ${rel}`);
+    assert.equal(content.includes('\u2014'), false, `Em-dash found in ${rel}`);
+  }
+
+  const readme = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');
+  for (const agent of [
+    'Gemini',
+    'Cursor',
+    'Claude Code',
+    'GitHub Copilot',
+    'Codex',
+    'Grok',
+    'WorkBuddy',
+    'Qwen',
+    'DeepSeek',
+    'ZLM',
+    'Seedance',
+  ]) {
+    assert.ok(readme.includes(agent), `README.md missing integration mention for ${agent}`);
+  }
+});
+
+test('searchIcons, listCategories, renderIconSvg, and renderIconComponent generate valid SVG and components', () => {
+  const cats = listCategories();
+  assert.ok(cats.some((c) => c.name === 'Brands'));
+
+  const searchRes = searchIcons({ query: 'github', limit: 5 });
+  assert.ok(searchRes.totalMatches >= 1);
+  assert.ok(searchRes.icons.some((i) => i.name.includes('github')));
+
+  const crown = getIconByName('crown');
+  assert.ok(crown);
+
+  const outlineSvg = renderIconSvg(crown, { style: 'outline', size: 32, strokeWidth: 2, color: '#0A0A0A' });
+  assert.match(outlineSvg, /^<svg[^>]*width="32"[^>]*height="32"[^>]*fill="none"[^>]*stroke="#0A0A0A"/);
+  assert.match(outlineSvg, /<\/svg>$/);
+
+  const filledSvg = renderIconSvg(crown, { style: 'filled', size: 24 });
+  assert.match(filledSvg, /^<svg[^>]*width="24"[^>]*>.*<\/svg>$/s);
+
+  const brandIcon = getIconByName('adidas');
+  assert.ok(brandIcon);
+  const brandSvg = renderIconSvg(brandIcon, { color: '#111111' });
+  assert.match(brandSvg, /fill="#111111"/);
+
+  const react = renderIconComponent(crown, { format: 'react', size: 20 });
+  assert.match(react, /export function CrownIcon/);
+  assert.match(react, /strokeWidth=\{strokeWidth\}/);
+
+  const vue = renderIconComponent(crown, { format: 'vue' });
+  assert.match(vue, /^<template>\n\s+<svg/);
+
+  const svelte = renderIconComponent(crown, { format: 'svelte' });
+  assert.match(svelte, /^<svg/);
+});
+
+test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bots', () => {
+  assert.equal(OPENAI_TOOL_SCHEMAS.length, 4);
+  assert.equal(MCP_TOOL_DEFINITIONS.length, 4);
+  for (const schema of OPENAI_TOOL_SCHEMAS) {
+    assert.equal(schema.type, 'function');
+    assert.ok(schema.function.name);
+    assert.equal(schema.function.parameters.type, 'object');
+  }
+
+  const out = executeTool('get_icon_component', { name: 'crown', format: 'react', size: 24 });
+  assert.equal(out.ok, true);
+  assert.match(out.data.code, /CrownIcon/);
+
+  const missing = executeTool('get_icon_svg', { name: 'nonexistent-icon-xyz' });
+  assert.equal(missing.ok, false);
+  assert.match(missing.error, /https:\/\/linecut\.dev/);
+});
+
+test('CLI subcommands execute cleanly via Node subprocess', () => {
+  const searchStdout = execFileSync(process.execPath, [CLI_PATH, 'search', 'crown', '--json'], {
+    encoding: 'utf8',
+  });
+  const searchJson = JSON.parse(searchStdout);
+  assert.ok(searchJson.icons.some((i) => i.name === 'crown'));
+
+  const svgStdout = execFileSync(process.execPath, [CLI_PATH, 'svg', 'crown', '--size', '28'], {
+    encoding: 'utf8',
+  });
+  assert.match(svgStdout, /^<svg[^>]*width="28"/);
+
+  const schemaStdout = execFileSync(process.execPath, [CLI_PATH, 'schema'], {
+    encoding: 'utf8',
+  });
+  const schemas = JSON.parse(schemaStdout);
+  assert.equal(schemas.length, 4);
+});
+
+test('MCP stdio server responds cleanly to initialize, tools/list, and tools/call', async () => {
+  const child = spawn(process.execPath, [CLI_PATH, 'mcp'], {
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+
+  let stdout = '';
+  let stderr = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk) => {
+    stdout += chunk;
+  });
+  child.stderr.on('data', (chunk) => {
+    stderr += chunk;
+  });
+
+  const requests = [
+    {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } },
+    },
+    { jsonrpc: '2.0', method: 'notifications/initialized' },
+    { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+    {
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'get_icon_svg', arguments: { name: 'crown', style: 'outline', size: 24 } },
+    },
+  ];
+
+  for (const msg of requests) {
+    child.stdin.write(`${JSON.stringify(msg)}\n`);
+  }
+  child.stdin.end();
+
+  await new Promise((resolve, reject) => {
+    child.on('error', reject);
+    child.on('close', (code) => {
+      assert.equal(code, 0, `MCP exited with ${code}: ${stderr}`);
+      resolve();
+    });
+  });
+
+  const responses = stdout
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+
+  assert.equal(responses.length, 3);
+  assert.equal(responses[0].id, 1);
+  assert.equal(responses[0].result.serverInfo.name, 'linecut-mcp');
+  assert.equal(responses[1].id, 2);
+  assert.equal(responses[1].result.tools.length, 4);
+  assert.equal(responses[2].id, 3);
+  assert.equal(responses[2].result.isError, false);
+  const payload = JSON.parse(responses[2].result.content[0].text);
+  assert.equal(payload.name, 'crown');
+  assert.match(payload.svg, /^<svg[^>]*width="24"/);
+});

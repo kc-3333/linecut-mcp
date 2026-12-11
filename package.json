@@ -1,0 +1,58 @@
+{
+  "name": "linecut-mcp",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Universal SVG icon library, MCP server, CLI, and OpenAI-compatible tool pack for Gemini, Cursor, Claude Code, Copilot, Codex, Grok, WorkBuddy, Qwen, DeepSeek, ZLM, and Seedance.",
+  "license": "MIT",
+  "homepage": "https://linecut.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kc-3333/linecut-mcp.git"
+  },
+  "keywords": [
+    "svg",
+    "icons",
+    "mcp",
+    "gemini",
+    "cursor",
+    "claude-code",
+    "copilot",
+    "codex",
+    "grok",
+    "workbuddy",
+    "qwen",
+    "deepseek",
+    "zlm",
+    "seedance",
+    "react",
+    "vue",
+    "svelte"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./tools": "./src/tools.mjs",
+    "./catalog": "./data/free-icons.json"
+  },
+  "bin": {
+    "linecut-mcp": "./bin/cli.mjs",
+    "linecut-icons": "./bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "data/",
+    "SKILL.md",
+    "llms.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node ./bin/cli.mjs mcp",
+    "test": "node --test test/linecut-mcp.test.mjs"
+  },
+  "dependencies": {}
+}

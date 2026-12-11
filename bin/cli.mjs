@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  getIconByName,
+  listCategories,
+  renderIconComponent,
+  renderIconSvg,
+  searchIcons,
+} from '../src/catalog.mjs';
+import { OPENAI_TOOL_SCHEMAS } from '../src/tools.mjs';
+import { startMcpServer } from '../src/mcpServer.mjs';
+
+function parseFlags(argv) {
+  const positionals = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (token.startsWith('--')) {
+      const key = token.slice(2);
+      const next = argv[i + 1];
+      if (next !== undefined && !next.startsWith('--')) {
+        flags[key] = next;
+        i++;
+      } else {
+        flags[key] = true;
+      }
+    } else {
+      positionals.push(token);
+    }
+  }
+  return { positionals, flags };
+}
+
+function writeMaybeOut(content, outPath) {
+  if (!outPath || outPath === true) {
+    process.stdout.write(`${content}${content.endsWith('\n') ? '' : '\n'}`);
+    return;
+  }
+  const abs = path.resolve(String(outPath));
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, content, 'utf8');
+  process.stdout.write(`Wrote ${abs}\n`);
+}
+
+function printHelp() {
+  process.stdout.write(`linecut-mcp - Free SVG Icon Library, MCP Server & AI Tool Pack (https://linecut.dev)
+
+Usage:
+  linecut-mcp mcp
+      Start stdio JSON-RPC MCP server (Gemini, Cursor, Claude Code, Copilot, Codex, Qwen, WorkBuddy)
+
+  linecut-mcp search <query> [--category <cat>] [--limit <n>] [--json]
+      Search free SVG icons
+
+  linecut-mcp svg <name> [--style outline|filled] [--size <n>] [--stroke <n>] [--color <hex>] [--out <file>]
+      Output clean standalone SVG markup
+
+  linecut-mcp component <name> [--format react|vue|svelte|html|svg] [--style outline|filled] [--size <n>] [--color <hex>] [--out <file>]
+      Generate React, Vue, Svelte, HTML, or SVG icon code
+
+  linecut-mcp categories [--json]
+      List available icon categories
+
+  linecut-mcp schema
+      Print OpenAI-compatible function-calling schemas (Grok, DeepSeek, Qwen, ZLM, Seedance, WorkBuddy)
+`);
+}
+
+const rawArgs = process.argv.slice(2);
+const command = rawArgs[0];
+
+if (!command) {
+  if (!process.stdin.isTTY) {
+    startMcpServer();
+  } else {
+    printHelp();
+  }
+} else if (command === '--help' || command === '-h' || command === 'help') {
+  printHelp();
+} else if (command === 'mcp') {
+  startMcpServer();
+} else if (command === 'schema') {
+  process.stdout.write(`${JSON.stringify(OPENAI_TOOL_SCHEMAS, null, 2)}\n`);
+} else if (command === 'categories') {
+  const { flags } = parseFlags(rawArgs.slice(1));
+  const cats = listCategories();
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify({ categories: cats }, null, 2)}\n`);
+  } else {
+    for (const c of cats) {
+      process.stdout.write(`${c.name} (${c.count})\n`);
+    }
+  }
+} else if (command === 'search') {
+  const { positionals, flags } = parseFlags(rawArgs.slice(1));
+  const query = positionals.join(' ');
+  const res = searchIcons({
+    query,
+    category: typeof flags.category === 'string' ? flags.category : '',
+    limit: flags.limit ? Number(flags.limit) : 20,
+  });
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(res, null, 2)}\n`);
+  } else {
+    for (const icon of res.icons) {
+      process.stdout.write(`${icon.name}\t[${icon.category}]\t${icon.label}\n`);
+    }
+  }
+} else if (command === 'svg') {
+  const { positionals, flags } = parseFlags(rawArgs.slice(1));
+  const name = positionals[0];
+  const icon = getIconByName(name);
+  if (!icon) {
+    process.stderr.write(`Icon not found: ${name ?? '(none)'}\n`);
+    process.exit(1);
+  }
+  const svg = renderIconSvg(icon, {
+    style: typeof flags.style === 'string' ? flags.style : 'outline',
+    size: flags.size ? Number(flags.size) : 24,
+    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.75,
+    color: typeof flags.color === 'string' ? flags.color : 'currentColor',
+  });
+  writeMaybeOut(svg, flags.out);
+} else if (command === 'component') {
+  const { positionals, flags } = parseFlags(rawArgs.slice(1));
+  const name = positionals[0];
+  const icon = getIconByName(name);
+  if (!icon) {
+    process.stderr.write(`Icon not found: ${name ?? '(none)'}\n`);
+    process.exit(1);
+  }
+  const code = renderIconComponent(icon, {
+    format: typeof flags.format === 'string' ? flags.format : 'react',
+    style: typeof flags.style === 'string' ? flags.style : 'outline',
+    size: flags.size ? Number(flags.size) : 24,
+    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.75,
+    color: typeof flags.color === 'string' ? flags.color : 'currentColor',
+  });
+  writeMaybeOut(code, flags.out);
+} else {
+  process.stderr.write(`Unknown command: ${command}\n`);
+  printHelp();
+  process.exit(1);
+}

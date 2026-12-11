@@ -1,0 +1,24 @@
+# linecut-mcp
+
+> Zero-dependency Free MIT SVG icon library, stdio MCP server, CLI, and OpenAI-compatible function-calling tool pack from Linecut (https://linecut.dev). Works with Gemini, Cursor, Claude Code, GitHub Copilot, Codex, Grok, WorkBuddy, Qwen, DeepSeek, ZLM, Seedance, and standard Node/ESM apps.
+
+## Quick Commands
+- MCP stdio server: `node ./bin/cli.mjs mcp` (or `npx -y linecut-mcp`)
+- OpenAI-compatible function schemas: `node ./bin/cli.mjs schema`
+- Search icons: `node ./bin/cli.mjs search <query> --json`
+- Export SVG: `node ./bin/cli.mjs svg <name> --style outline|filled --size 24`
+- Export Component: `node ./bin/cli.mjs component <name> --format react|vue|svelte|html|svg`
+
+## Package Exports (`linecut-mcp`)
+- `searchIcons({ query, category, limit })`
+- `getIconByName(name)`
+- `listCategories()`
+- `renderIconSvg(icon, options)`
+- `renderIconComponent(icon, options)`
+- `OPENAI_TOOL_SCHEMAS`, `MCP_TOOL_DEFINITIONS`, `executeTool(name, args)`
+- `startMcpServer()`
+- `./data/free-icons.json` (clean MIT JSON catalog, `outline` + `filled`)
+
+## Full Web App & Pro Library
+- Studio & Catalog: https://linecut.dev
+- Contact: support@linecut.dev

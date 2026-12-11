@@ -7,6 +7,7 @@ export {
   renderIconSvg,
   resolveFreeIconGeometry,
   searchIcons,
+  SUPPORTED_COMPONENT_FORMATS,
   toPascalComponentName,
 } from './catalog.mjs';
 export { executeTool, MCP_TOOL_DEFINITIONS, OPENAI_TOOL_SCHEMAS } from './tools.mjs';

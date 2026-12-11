@@ -12,7 +12,7 @@
   <a href="https://linecut.dev"><img src="https://img.shields.io/badge/studio-linecut.dev-0A0A0A.svg" alt="linecut.dev" /></a>
 </p>
 
-**`linecut-mcp`** is a fast, zero-dependency local icon engine for picking, importing, and designing consistent MIT SVG icons in **React, Vue, Svelte, HTML, or raw SVG**.
+**`linecut-mcp`** is a fast, zero-dependency local icon engine for picking, importing, and designing consistent MIT SVG icons across **Rust (Leptos / Dioxus), Go (Templ), Python, Flutter, Swift, React, Vue, Svelte, HTML, and raw SVG**.
 
 Use it over **MCP**, **CLI**, **OpenAI-compatible function calling**, or **ESM** with uniform stroke geometry, `currentColor` theming, and direct customization in the browser studio at **[https://linecut.dev](https://linecut.dev)**.
 
@@ -80,7 +80,7 @@ Or run straight from a cloned repo with Node 18+:
 ### Exposed MCP Tools
 - `search_icons(query, category?, limit?)`: Search Free icons by keyword, brand, UI concept, or category.
 - `get_icon_svg(name, style?, size?, strokeWidth?, color?)`: Return a clean standalone `<svg>` (`outline` or `filled`).
-- `get_icon_component(name, format?, style?, size?, strokeWidth?, color?)`: Generate ready-to-paste `react`, `vue`, `svelte`, `html`, or `svg` code.
+- `get_icon_component(name, format?, style?, size?, strokeWidth?, color?)`: Generate ready-to-paste code for `react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, or `svg`.
 - `list_categories()`: List all available Free icon categories.
 
 ---
@@ -96,8 +96,10 @@ npx -y github:kc-3333/linecut-mcp search crown --json
 # Write a crisp standalone SVG file directly into your project
 npx -y github:kc-3333/linecut-mcp svg crown --style outline --size 24 --out ./src/assets/crown.svg
 
-# Generate a ready-to-paste React, Vue, or Svelte component
+# Generate a React, Rust, Go, Flutter, Swift, or Python component directly
 npx -y github:kc-3333/linecut-mcp component github --format react --out ./src/components/GithubIcon.tsx
+npx -y github:kc-3333/linecut-mcp component crown --format rust-leptos --out ./src/icons/crown.rs
+npx -y github:kc-3333/linecut-mcp component shield --format go-templ --out ./icons/shield.templ
 
 # Export OpenAI-compatible function-calling schemas for bots
 npx -y github:kc-3333/linecut-mcp schema

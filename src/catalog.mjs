@@ -36,6 +36,34 @@ export function toPascalComponentName(slug) {
   return /^[0-9]/.test(base) ? `Icon${base}` : `${base}Icon`;
 }
 
+export function toSnakeName(slug) {
+  const cleaned = String(slug)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  const base = cleaned || 'icon';
+  return /^[0-9]/.test(base) ? `icon_${base}` : base;
+}
+
+export function toCamelVarName(slug) {
+  const pascal = toPascalComponentName(slug);
+  return pascal.charAt(0).toLowerCase() + pascal.slice(1);
+}
+
+export const SUPPORTED_COMPONENT_FORMATS = [
+  'svg',
+  'html',
+  'react',
+  'vue',
+  'svelte',
+  'rust-leptos',
+  'rust-dioxus',
+  'go-templ',
+  'flutter',
+  'swift',
+  'python',
+];
+
 export function escapeXmlAttr(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -205,6 +233,38 @@ function toCamelAttr(name) {
   return name.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
 }
 
+function toSnakeAttr(name) {
+  return name.replace(/-/g, '_');
+}
+
+function escapeStringLiteral(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function renderDioxusChildren(resolved, color, indent = '            ') {
+  return resolved.nodes
+    .filter(([tag]) => ALLOWED_TAGS.has(tag))
+    .map(([tag, rawAttrs], idx) => {
+      const attrs = { ...rawAttrs };
+      const hasOwnFill = typeof attrs.fill === 'string';
+      if (
+        resolved.paintMode === 'stroke' &&
+        resolved.fallbackPrimaryFillOpacity > 0 &&
+        idx === 0 &&
+        FILLABLE_TAGS.has(tag) &&
+        !hasOwnFill
+      ) {
+        attrs.fill = color;
+        attrs['fill-opacity'] = resolved.fallbackPrimaryFillOpacity;
+      }
+      const attrParts = Object.entries(attrs).map(
+        ([k, v]) => `${toSnakeAttr(k)}: "${escapeStringLiteral(v)}"`
+      );
+      return `${indent}${tag} { ${attrParts.join(', ')} }`;
+    })
+    .join('\n');
+}
+
 function serializeAttrs(attrs, { jsx = false } = {}) {
   return Object.entries(attrs)
     .map(([k, v]) => {
@@ -336,6 +396,154 @@ ${jsxChildren}
 
   if (safeFormat === 'svelte') {
     return `${svg}\n`;
+  }
+
+  if (safeFormat === 'rust-leptos') {
+    const leptosChildren = renderChildNodes(resolved, safeColor, { jsx: false, indent: '            ' });
+    const paintAttrs =
+      resolved.paintMode === 'fill'
+        ? `fill=color\n            aria-hidden="true"`
+        : `fill="none"\n            stroke=color\n            stroke-width=stroke_width\n            stroke-linecap="round"\n            stroke-linejoin="round"\n            aria-hidden="true"`;
+    const extraProp =
+      resolved.paintMode === 'fill'
+        ? ''
+        : `\n    #[prop(default = ${resolved.strokeWidth})] stroke_width: f32,`;
+    return `use leptos::prelude::*;
+
+#[component]
+pub fn ${compName}(
+    #[prop(default = ${safeSize})] size: u32,
+    #[prop(default = "${escapeStringLiteral(safeColor)}".to_string())] color: String,${extraProp}
+) -> impl IntoView {
+    view! {
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width=size
+            height=size
+            viewBox="${vb}"
+            ${paintAttrs}
+        >
+${leptosChildren}
+        </svg>
+    }
+}
+`;
+  }
+
+  if (safeFormat === 'rust-dioxus') {
+    const dioxusChildren = renderDioxusChildren(resolved, safeColor);
+    const svgAttrs =
+      resolved.paintMode === 'fill'
+        ? `fill: "{color}"`
+        : `fill: "none",\n            stroke: "{color}",\n            stroke_width: "{stroke_width}",\n            stroke_linecap: "round",\n            stroke_linejoin: "round"`;
+    const extraProp =
+      resolved.paintMode === 'fill'
+        ? ''
+        : `\n    #[props(default = ${resolved.strokeWidth})] stroke_width: f32,`;
+    return `use dioxus::prelude::*;
+
+#[component]
+pub fn ${compName}(
+    #[props(default = ${safeSize})] size: u32,
+    #[props(default = "${escapeStringLiteral(safeColor)}".to_string())] color: String,${extraProp}
+) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            width: "{size}",
+            height: "{size}",
+            view_box: "${vb}",
+            ${svgAttrs},
+            aria_hidden: "true",
+${dioxusChildren}
+        }
+    }
+}
+`;
+  }
+
+  if (safeFormat === 'go-templ') {
+    const templChildren = renderChildNodes(resolved, safeColor, { jsx: false, indent: '\t\t' });
+    const paintAttrs =
+      resolved.paintMode === 'fill'
+        ? `fill={ color }`
+        : `fill="none" stroke={ color } stroke-width="${resolved.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"`;
+    return `package icons
+
+import "strconv"
+
+templ ${compName}(size int, color string) {
+\t<svg xmlns="http://www.w3.org/2000/svg" width={ strconv.Itoa(size) } height={ strconv.Itoa(size) } viewBox="${vb}" ${paintAttrs} aria-hidden="true">
+${templChildren}
+\t</svg>
+}
+`;
+  }
+
+  if (safeFormat === 'flutter') {
+    const templateSvg = svg
+      .replace(`width="${safeSize}"`, 'width="$size"')
+      .replace(`height="${safeSize}"`, 'height="$size"')
+      .replace(
+        resolved.paintMode === 'fill'
+          ? `fill="${escapeXmlAttr(safeColor)}"`
+          : `stroke="${escapeXmlAttr(safeColor)}"`,
+        resolved.paintMode === 'fill' ? 'fill="$colorHex"' : 'stroke="$colorHex"'
+      );
+    return `import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+class ${compName} extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const ${compName}({
+    super.key,
+    this.size = ${safeSize}.0,
+    this.color = const Color(0xFF0A0A0A),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hex = color.toARGB32() & 0xFFFFFF;
+    final colorHex = '#\${hex.toRadixString(16).padLeft(6, '0')}';
+    final svgMarkup = '''
+${templateSvg}
+''';
+    return SvgPicture.string(svgMarkup, width: size, height: size);
+  }
+}
+`;
+  }
+
+  if (safeFormat === 'swift') {
+    const swiftProp = toCamelVarName(icon.n);
+    return `import Foundation
+
+public enum LinecutIcons {
+    public static let ${swiftProp}Svg: String = """
+${svg}
+"""
+}
+`;
+  }
+
+  if (safeFormat === 'python') {
+    const fnName = `${toSnakeName(icon.n)}_svg`;
+    const children = renderChildNodes(resolved, '{safe_color}', { jsx: false, indent: '        ' });
+    const svgHeader =
+      resolved.paintMode === 'fill'
+        ? `<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="${vb}" fill="{safe_color}" aria-hidden="true">`
+        : `<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="${vb}" fill="none" stroke="{safe_color}" stroke-width="${resolved.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">`;
+    return `from html import escape
+
+
+def ${fnName}(size: int = ${safeSize}, color: str = "${escapeStringLiteral(safeColor)}") -> str:
+    safe_color = escape(color, quote=True)
+    return f"""${svgHeader}
+${children}
+    </svg>"""
+`;
   }
 
   return svg;

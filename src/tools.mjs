@@ -4,6 +4,7 @@ import {
   renderIconComponent,
   renderIconSvg,
   searchIcons,
+  SUPPORTED_COMPONENT_FORMATS,
 } from './catalog.mjs';
 
 const RAW_TOOLS = [
@@ -77,7 +78,7 @@ const RAW_TOOLS = [
   {
     name: 'get_icon_component',
     description:
-      'Generate ready-to-paste React, Vue, Svelte, HTML, or raw SVG code for a Free Linecut icon.',
+      'Generate ready-to-paste icon code in React, Vue, Svelte, Rust (Leptos/Dioxus), Go (Templ), Flutter, Swift, Python, HTML, or raw SVG.',
     parameters: {
       type: 'object',
       required: ['name'],
@@ -88,7 +89,7 @@ const RAW_TOOLS = [
         },
         format: {
           type: 'string',
-          enum: ['react', 'vue', 'svelte', 'html', 'svg'],
+          enum: SUPPORTED_COMPONENT_FORMATS,
           default: 'react',
           description: 'Output component or markup format.',
         },

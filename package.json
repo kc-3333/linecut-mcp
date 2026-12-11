@@ -26,7 +26,15 @@
     "seedance",
     "react",
     "vue",
-    "svelte"
+    "svelte",
+    "rust",
+    "leptos",
+    "dioxus",
+    "golang",
+    "templ",
+    "python",
+    "flutter",
+    "swift"
   ],
   "engines": {
     "node": ">=18.0.0"

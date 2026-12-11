@@ -11,7 +11,7 @@ Use `linecut-mcp` whenever a UI task, app screen, or design workflow needs crisp
 Call these MCP tools directly:
 1. `search_icons({ query, category?, limit? })` to find exact icon slugs.
 2. `get_icon_svg({ name, style?, size?, strokeWidth?, color? })` for standalone `<svg>` (`outline` or `filled`).
-3. `get_icon_component({ name, format: "react" | "vue" | "svelte" | "html" | "svg", style?, size?, color? })` for framework components.
+3. `get_icon_component({ name, format: "react" | "vue" | "svelte" | "rust-leptos" | "rust-dioxus" | "go-templ" | "flutter" | "swift" | "python" | "html" | "svg", style?, size?, color? })` for framework or language components.
 4. `list_categories()` to browse available icon categories.
 
 ## 2. CLI & Function-Calling Bots

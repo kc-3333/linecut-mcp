@@ -120,6 +120,32 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
 
   const svelte = renderIconComponent(crown, { format: 'svelte' });
   assert.match(svelte, /^<svg/);
+
+  const leptos = renderIconComponent(crown, { format: 'rust-leptos', size: 24 });
+  assert.match(leptos, /use leptos::prelude::\*;/);
+  assert.match(leptos, /pub fn CrownIcon\(/);
+
+  const dioxus = renderIconComponent(crown, { format: 'rust-dioxus', size: 24 });
+  assert.match(dioxus, /use dioxus::prelude::\*;/);
+  assert.match(dioxus, /rsx! \{/);
+  assert.match(dioxus, /stroke_linecap: "round"/);
+
+  const goTempl = renderIconComponent(crown, { format: 'go-templ', size: 20 });
+  assert.match(goTempl, /package icons/);
+  assert.match(goTempl, /templ CrownIcon\(size int, color string\)/);
+
+  const flutter = renderIconComponent(crown, { format: 'flutter', size: 24 });
+  assert.match(flutter, /class CrownIcon extends StatelessWidget/);
+  assert.match(flutter, /SvgPicture\.string/);
+
+  const swift = renderIconComponent(crown, { format: 'swift', size: 24 });
+  assert.match(swift, /public enum LinecutIcons/);
+  assert.match(swift, /crownIconSvg/);
+
+  const python = renderIconComponent(crown, { format: 'python', size: 24 });
+  assert.match(python, /def crown_svg\(size: int = 24/);
+  assert.match(python, /from html import escape/);
+  assert.equal(python.includes('{safe_color}') && !python.includes('.replace("{safe_color}"'), true);
 });
 
 test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bots', () => {
@@ -157,6 +183,13 @@ test('CLI subcommands execute cleanly via Node subprocess', () => {
   });
   const schemas = JSON.parse(schemaStdout);
   assert.equal(schemas.length, 4);
+
+  const rustStdout = execFileSync(
+    process.execPath,
+    [CLI_PATH, 'component', 'crown', '--format', 'rust-leptos'],
+    { encoding: 'utf8' }
+  );
+  assert.match(rustStdout, /pub fn CrownIcon/);
 });
 
 test('MCP stdio server responds cleanly to initialize, tools/list, and tools/call', async () => {

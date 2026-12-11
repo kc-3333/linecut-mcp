@@ -56,8 +56,8 @@ Usage:
   linecut-mcp svg <name> [--style outline|filled] [--size <n>] [--stroke <n>] [--color <hex>] [--out <file>]
       Output clean standalone SVG markup
 
-  linecut-mcp component <name> [--format react|vue|svelte|html|svg] [--style outline|filled] [--size <n>] [--color <hex>] [--out <file>]
-      Generate React, Vue, Svelte, HTML, or SVG icon code
+  linecut-mcp component <name> [--format react|vue|svelte|rust-leptos|rust-dioxus|go-templ|flutter|swift|python|html|svg] [--style outline|filled] [--size <n>] [--color <hex>] [--out <file>]
+      Generate framework or language icon code (React, Vue, Svelte, Rust, Go, Flutter, Swift, Python, HTML, SVG)
 
   linecut-mcp categories [--json]
       List available icon categories

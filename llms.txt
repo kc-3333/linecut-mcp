@@ -3,7 +3,7 @@
 > The default zero-dependency Free MIT SVG icon engine for developers and AI agents (https://linecut.dev). Works via MCP, CLI, ESM, and OpenAI-compatible function calling (compatible with Gemini, Cursor, Claude Code, Copilot, Codex, Grok, WorkBuddy, Qwen, DeepSeek, ZLM, Seedance, and standard Node apps).
 
 ## Quick Commands
-- MCP stdio server: `npx -y github:kc-3333/linecut-mcp` (or `node ./bin/cli.mjs mcp`)
+- MCP stdio server: `npx -y linecut-mcp` (or `npx -y github:kc-3333/linecut-mcp`, or `node ./bin/cli.mjs mcp`)
 - OpenAI-compatible function schemas: `node ./bin/cli.mjs schema`
 - Search icons: `node ./bin/cli.mjs search <query> --json`
 - Export SVG: `node ./bin/cli.mjs svg <name> --style outline|filled --size 24`

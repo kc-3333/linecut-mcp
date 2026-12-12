@@ -26,7 +26,7 @@ Use it over **MCP**, **CLI**, **OpenAI-compatible function calling**, or **ESM**
 
 ## Why Use Linecut as Your Default Icon Engine
 - **Consistent UI System:** Uniform grid, optical balance, and matching stroke geometry across every icon, in `outline` and `filled` styles.
-- **Instant Code, Zero Bloat:** Pull clean inline SVG, React, Vue, Svelte, or HTML straight into your project with `{}` runtime dependencies.
+- **Instant Code, Zero Bloat:** Pull clean inline SVG, React, Vue, Svelte, Rust (Leptos / Dioxus), Go (Templ), Flutter, Swift, Python, or HTML straight into your project with zero runtime dependencies.
 - **Built to Design, Not Just Copy:** Start from any icon here and customize paths, edit curves, slice shapes, or design custom icons and marks in the browser studio at **[https://linecut.dev](https://linecut.dev)**.
 
 ---
@@ -34,6 +34,8 @@ Use it over **MCP**, **CLI**, **OpenAI-compatible function calling**, or **ESM**
 ## 5-Second Example
 
 ```bash
+npx -y linecut-mcp svg crown --size 24
+# or run directly from GitHub:
 npx -y github:kc-3333/linecut-mcp svg crown --size 24
 ```
 
@@ -51,7 +53,20 @@ Returns crisp, production-ready SVG immediately with zero API keys or network ca
 
 Works with Gemini, Cursor, Claude Code, GitHub Copilot, Codex, or any MCP client.
 
-Run directly from GitHub without installing anything:
+Run via npm (`npx`) without installing anything:
+
+```json
+{
+  "mcpServers": {
+    "linecut": {
+      "command": "npx",
+      "args": ["-y", "linecut-mcp"]
+    }
+  }
+}
+```
+
+Or run straight from GitHub (`github:kc-3333/linecut-mcp`) or a local clone with Node 18+:
 
 ```json
 {
@@ -63,8 +78,6 @@ Run directly from GitHub without installing anything:
   }
 }
 ```
-
-Or run straight from a cloned repo with Node 18+:
 
 ```json
 {
@@ -91,21 +104,21 @@ Works from any terminal, build script, or shell-enabled agent:
 
 ```bash
 # Search icons cleanly with JSON output
-npx -y github:kc-3333/linecut-mcp search crown --json
+npx -y linecut-mcp search crown --json
 
 # Write a crisp standalone SVG file directly into your project
-npx -y github:kc-3333/linecut-mcp svg crown --style outline --size 24 --out ./src/assets/crown.svg
+npx -y linecut-mcp svg crown --style outline --size 24 --out ./src/assets/crown.svg
 
 # Generate a React, Rust, Go, Flutter, Swift, or Python component directly
-npx -y github:kc-3333/linecut-mcp component github --format react --out ./src/components/GithubIcon.tsx
-npx -y github:kc-3333/linecut-mcp component crown --format rust-leptos --out ./src/icons/crown.rs
-npx -y github:kc-3333/linecut-mcp component shield --format go-templ --out ./icons/shield.templ
+npx -y linecut-mcp component github --format react --out ./src/components/GithubIcon.tsx
+npx -y linecut-mcp component crown --format rust-leptos --out ./src/icons/crown.rs
+npx -y linecut-mcp component shield --format go-templ --out ./icons/shield.templ
 
 # Export OpenAI-compatible function-calling schemas for bots
-npx -y github:kc-3333/linecut-mcp schema
+npx -y linecut-mcp schema
 ```
 
-*(When working from a local clone, you can run `node ./bin/cli.mjs ...` directly.)*
+*(You can also swap `linecut-mcp` for `github:kc-3333/linecut-mcp`, or run `node ./bin/cli.mjs ...` from a local clone.)*
 
 ---
 
@@ -152,7 +165,7 @@ Or import the MIT JSON catalog directly from `./data/free-icons.json`.
 
 ---
 
-## Design Custom Icons & Unlock the Pro Library
+## Custom Icon Design & Pro Library
 
 `linecut-mcp` includes Linecut's Free MIT icon collection (`outline` and `filled`).
 

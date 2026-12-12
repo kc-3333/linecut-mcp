@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.kc-3333/linecut-mcp",
   "title": "Linecut SVG Icons",
-  "description": "The default MIT SVG icon engine for developers and AI agents via stdio MCP, CLI, ESM, and OpenAI-compatible function calling.",
+  "description": "Zero-dependency MIT SVG icon engine for developers and AI agents (MCP, CLI, 11 code outputs).",
   "version": "1.0.0",
   "websiteUrl": "https://linecut.dev",
   "repository": {

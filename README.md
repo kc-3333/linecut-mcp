@@ -90,11 +90,13 @@ Or run straight from GitHub (`github:kc-3333/linecut-mcp`) or a local clone with
 }
 ```
 
-### Exposed MCP Tools
+### Exposed MCP Tools & Prompts
 - `search_icons(query, category?, limit?)`: Search Free icons by keyword, brand, UI concept, or category.
 - `get_icon_svg(name, style?, size?, strokeWidth?, color?)`: Return a clean standalone `<svg>` (`outline` or `filled`).
 - `get_icon_component(name, format?, style?, size?, strokeWidth?, color?)`: Generate ready-to-paste code for `react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, or `svg`.
 - `list_categories()`: List all available Free icon categories.
+- `build_logo_studio_url(primaryIcon, secondaryIcon?, productName?, pitch?, mood?, lockup?)`: Validate 1 or 2 Free icon slugs and build a clickable `https://linecut.dev/?view=brand` deep-link for the 6-concept minimalist logo fusion studio.
+- MCP Prompt `brand-identity-logo-qa`: Guided 5-step Q&A for Gemini, Cursor, Claude Code, GitHub Copilot, and Codex that turns a product pitch into verified Linecut 2-icon fusion links.
 
 ---
 

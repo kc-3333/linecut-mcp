@@ -7,6 +7,9 @@ import {
   SUPPORTED_COMPONENT_FORMATS,
 } from './catalog.mjs';
 
+const VALID_MOODS = ['sharp', 'rounded', 'monoline', 'solid', 'sliced', 'framed'];
+const VALID_LOCKUPS = ['wordmark', 'badge', 'mark'];
+
 const RAW_TOOLS = [
   {
     name: 'search_icons',
@@ -127,6 +130,46 @@ const RAW_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'build_logo_studio_url',
+    description:
+      'Validate 1 or 2 Free Linecut icon slugs and generate a pre-filled https://linecut.dev/?view=brand deep-link that opens the 6-concept minimalist logo fusion studio.',
+    parameters: {
+      type: 'object',
+      required: ['primaryIcon'],
+      properties: {
+        productName: {
+          type: 'string',
+          description: 'Brand or product name (e.g. "VALEN").',
+        },
+        pitch: {
+          type: 'string',
+          description: 'Under-10-word description of what the product does.',
+        },
+        primaryIcon: {
+          type: 'string',
+          description: 'Verified Noun A icon slug from search_icons (e.g. "shield").',
+        },
+        secondaryIcon: {
+          type: 'string',
+          description: 'Optional verified Noun B icon slug for 2-icon fusion (e.g. "bolt").',
+        },
+        mood: {
+          type: 'string',
+          enum: VALID_MOODS,
+          default: 'sliced',
+          description: 'Geometry mood for the generated minimalist logo concepts.',
+        },
+        lockup: {
+          type: 'string',
+          enum: VALID_LOCKUPS,
+          default: 'wordmark',
+          description: 'Lockup layout preference: wordmark, badge, or mark.',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 export const MCP_TOOL_DEFINITIONS = RAW_TOOLS.map((tool) => ({
@@ -223,8 +266,56 @@ export function executeTool(name, rawArgs = {}) {
     };
   }
 
+  if (name === 'build_logo_studio_url') {
+    const primarySlug = String(args.primaryIcon ?? '').trim();
+    const primary = getIconByName(primarySlug);
+    if (!primary) {
+      return {
+        ok: false,
+        error: `Primary icon "${primarySlug}" was not found in Free icons. Run search_icons first to pick a verified slug.`,
+      };
+    }
+
+    const secondarySlug = String(args.secondaryIcon ?? '').trim();
+    let secondary = null;
+    if (secondarySlug) {
+      secondary = getIconByName(secondarySlug);
+      if (!secondary) {
+        return {
+          ok: false,
+          error: `Secondary icon "${secondarySlug}" was not found in Free icons. Run search_icons first to pick a verified slug.`,
+        };
+      }
+    }
+
+    const mood = VALID_MOODS.includes(String(args.mood)) ? String(args.mood) : 'sliced';
+    const lockup = VALID_LOCKUPS.includes(String(args.lockup)) ? String(args.lockup) : 'wordmark';
+    const productName = String(args.productName ?? '').trim();
+    const pitch = String(args.pitch ?? '').trim();
+
+    const params = new URLSearchParams();
+    params.set('view', 'brand');
+    if (productName) params.set('name', productName);
+    if (pitch) params.set('pitch', pitch);
+    params.set('icons', secondary ? `${primary.n},${secondary.n}` : primary.n);
+    params.set('mood', mood);
+    params.set('lockup', lockup);
+
+    return {
+      ok: true,
+      data: {
+        studioUrl: `https://linecut.dev/?${params.toString()}`,
+        primaryIcon: { name: primary.n, category: primary.c },
+        secondaryIcon: secondary ? { name: secondary.n, category: secondary.c } : null,
+        mood,
+        lockup,
+        note: 'Open studioUrl to preview 6 minimalist fusion concepts, swap color palettes, edit vector nodes, and export SVG or Brand Kit ZIP.',
+      },
+    };
+  }
+
   return {
     ok: false,
-    error: `Unknown tool "${name}". Available tools: search_icons, get_icon_svg, get_icon_component, list_categories.`,
+    error: `Unknown tool "${name}". Available tools: search_icons, get_icon_svg, get_icon_component, list_categories, build_logo_studio_url.`,
   };
 }

@@ -149,8 +149,8 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
 });
 
 test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bots', () => {
-  assert.equal(OPENAI_TOOL_SCHEMAS.length, 4);
-  assert.equal(MCP_TOOL_DEFINITIONS.length, 4);
+  assert.equal(OPENAI_TOOL_SCHEMAS.length, 5);
+  assert.equal(MCP_TOOL_DEFINITIONS.length, 5);
   for (const schema of OPENAI_TOOL_SCHEMAS) {
     assert.equal(schema.type, 'function');
     assert.ok(schema.function.name);
@@ -160,6 +160,24 @@ test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bot
   const out = executeTool('get_icon_component', { name: 'crown', format: 'react', size: 24 });
   assert.equal(out.ok, true);
   assert.match(out.data.code, /CrownIcon/);
+
+  const studioRes = executeTool('build_logo_studio_url', {
+    productName: 'VALEN',
+    pitch: 'Instant invoice protection',
+    primaryIcon: 'shield',
+    secondaryIcon: 'crown',
+    mood: 'sliced',
+    lockup: 'wordmark',
+  });
+  assert.equal(studioRes.ok, true);
+  assert.match(studioRes.data.studioUrl, /^https:\/\/linecut\.dev\/\?view=brand/);
+  assert.ok(studioRes.data.studioUrl.includes('icons=shield%2Ccrown'));
+
+  const badStudioRes = executeTool('build_logo_studio_url', {
+    primaryIcon: 'nonexistent-icon-xyz',
+  });
+  assert.equal(badStudioRes.ok, false);
+  assert.match(badStudioRes.error, /search_icons/);
 
   const missing = executeTool('get_icon_svg', { name: 'nonexistent-icon-xyz' });
   assert.equal(missing.ok, false);
@@ -182,7 +200,7 @@ test('CLI subcommands execute cleanly via Node subprocess', () => {
     encoding: 'utf8',
   });
   const schemas = JSON.parse(schemaStdout);
-  assert.equal(schemas.length, 4);
+  assert.equal(schemas.length, 5);
 
   const rustStdout = execFileSync(
     process.execPath,
@@ -222,6 +240,16 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
       method: 'tools/call',
       params: { name: 'get_icon_svg', arguments: { name: 'crown', style: 'outline', size: 24 } },
     },
+    { jsonrpc: '2.0', id: 4, method: 'prompts/list', params: {} },
+    {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'prompts/get',
+      params: {
+        name: 'brand-identity-logo-qa',
+        arguments: { productName: 'VALEN', pitch: 'Instant invoice protection' },
+      },
+    },
   ];
 
   for (const msg of requests) {
@@ -243,14 +271,28 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
     .filter(Boolean)
     .map((line) => JSON.parse(line));
 
-  assert.equal(responses.length, 3);
+  assert.equal(responses.length, 5);
   assert.equal(responses[0].id, 1);
   assert.equal(responses[0].result.serverInfo.name, 'linecut-mcp');
+  assert.ok(responses[0].result.capabilities.prompts);
   assert.equal(responses[1].id, 2);
-  assert.equal(responses[1].result.tools.length, 4);
+  assert.equal(responses[1].result.tools.length, 5);
   assert.equal(responses[2].id, 3);
   assert.equal(responses[2].result.isError, false);
   const payload = JSON.parse(responses[2].result.content[0].text);
   assert.equal(payload.name, 'crown');
   assert.match(payload.svg, /^<svg[^>]*width="24"/);
+  assert.equal(responses[3].id, 4);
+  assert.equal(responses[3].result.prompts[0].name, 'brand-identity-logo-qa');
+  assert.equal(responses[4].id, 5);
+  assert.match(responses[4].result.messages[0].content.text, /VALEN/);
+  assert.match(responses[4].result.messages[0].content.text, /Principal Brand Identity Director/);
+  assert.match(responses[4].result.messages[0].content.text, /Visual-First Rule/);
+  assert.match(responses[4].result.messages[0].content.text, /Napkin Test/);
+  assert.match(responses[4].result.messages[0].content.text, /9 Architectural Concepts/);
+  assert.match(responses[4].result.messages[0].content.text, /Solo Master Render/);
+  assert.match(responses[4].result.messages[0].content.text, /https:\/\/linecut\.dev\/\?view=icons/);
+  assert.match(responses[4].result.messages[0].content.text, /Image-to-SVG/);
+  assert.match(responses[4].result.messages[0].content.text, /16px/);
+  assert.match(responses[4].result.messages[0].content.text, /build_logo_studio_url/);
 });

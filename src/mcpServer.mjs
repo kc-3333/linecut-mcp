@@ -2,8 +2,68 @@ import { executeTool, MCP_TOOL_DEFINITIONS } from './tools.mjs';
 
 const SERVER_INFO = {
   name: 'linecut-mcp',
-  version: '1.0.0',
+  version: '1.1.0',
 };
+
+const MCP_PROMPTS = [
+  {
+    name: 'brand-identity-logo-qa',
+    description:
+      '5-Step Minimalist Logo Identity Q&A using verified linecut.dev icons and 2-icon fusion.',
+    arguments: [
+      {
+        name: 'productName',
+        description: 'Optional product or brand name to pre-seed Step 1.',
+        required: false,
+      },
+      {
+        name: 'pitch',
+        description: 'Optional under-10-word product summary.',
+        required: false,
+      },
+    ],
+  },
+];
+
+function buildBrandIdentityPromptMessages(args = {}) {
+  const seedName = String(args?.productName ?? '').trim();
+  const seedPitch = String(args?.pitch ?? '').trim();
+  const contextLine =
+    seedName || seedPitch
+      ? `Starting context provided by user: productName="${seedName || 'TBD'}", pitch="${seedPitch || 'TBD'}".`
+      : 'Start by asking Step 1 directly.';
+
+  return [
+    {
+      role: 'user',
+      content: {
+        type: 'text',
+        text: [
+          'Run the Linecut 5-Step Minimalist Logo Identity Q&A.',
+          contextLine,
+          '',
+          'Role & Anti-Cheap Standard:',
+          '- Act as a Principal Brand Identity Director trained in Swiss Modernism, Bauhaus geometry, and Japanese Kamon crest design.',
+          '- Visual-First Rule: Never ask the user to pick between abstract design-school terms in plain text without visual examples. Point them to https://linecut.dev/?view=brand to pick visually, or show a clean 2x2 black-on-white symbol reference sheet first.',
+          '- Never draw literal clipart or generic swooshes; abstract every metaphor into 3-4 elemental geometric shapes.',
+          '- Never include text, labels, gradients, or 3D mockups inside generated symbol images. Never invent raw <svg><path> logo coordinates from memory.',
+          '- Always draw proportion inspiration from https://linecut.dev/?view=icons and search_icons first.',
+          '',
+          'Phase 1 (Preference Calibration, 2 plain questions before generating):',
+          '  1. Ask for Product Name and what it does in under 10 words, then pull inspiration via search_icons on linecut-mcp (skipping trademarked brand logos).',
+          '  2. Ask Anti-Positioning (what 2 industry logo cliches would make this brand feel cheap?) and 0.5-Second Feeling (what must land at 16px favicon size?).',
+          '',
+          'Phase 2 (9 Architectural Concepts #1-#9):',
+          '  Present 9 distinct concepts in 3 territories: #1-#3 Negative-Space Monoliths, #4-#6 Abstracted Monogram / Ligatures, #7-#9 Swiss / Kamon Precision Cuts, each noting exact primitives (max 4 shapes) and why it passes the 1-second Napkin Test.',
+          '',
+          'Phase 3 (Visual Studies, Iteration Loop & Solo Master Render):',
+          '- Call build_logo_studio_url to generate clickable https://linecut.dev/?view=brand links for 9 clean Swiss choices and manual Vector Board pairing.',
+          '- Render symbol-only black-on-white studies (ZERO text, ZERO mockups), iterate on the founder\'s chosen numbers, then output a Solo Master Render prompt (pure #000000 on #FFFFFF, 35% outer white margin, unmistakable at 16px) so they can drop it into https://linecut.dev Image-to-SVG tracer for real Bezier curves and the 34-file Brand Kit.',
+        ].join('\n'),
+      },
+    },
+  ];
+}
 
 const SUPPORTED_PROTOCOL_VERSION = '2024-11-05';
 
@@ -40,6 +100,7 @@ function handleJsonRpcRequest(req, useFramedOutput) {
           protocolVersion: requestedVersion || SUPPORTED_PROTOCOL_VERSION,
           capabilities: {
             tools: { listChanged: false },
+            prompts: { listChanged: false },
           },
           serverInfo: SERVER_INFO,
         },
@@ -53,6 +114,49 @@ function handleJsonRpcRequest(req, useFramedOutput) {
     if (hasId) {
       writeJsonRpc({ jsonrpc: '2.0', id, result: {} }, useFramedOutput);
     }
+    return;
+  }
+
+  if (method === 'prompts/list') {
+    if (hasId) {
+      writeJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id,
+          result: { prompts: MCP_PROMPTS },
+        },
+        useFramedOutput
+      );
+    }
+    return;
+  }
+
+  if (method === 'prompts/get') {
+    if (!hasId) return;
+    const promptName = params?.name;
+    const found = MCP_PROMPTS.find((p) => p.name === promptName);
+    if (!found) {
+      writeJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32602, message: `Prompt not found: ${promptName}` },
+        },
+        useFramedOutput
+      );
+      return;
+    }
+    writeJsonRpc(
+      {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          description: found.description,
+          messages: buildBrandIdentityPromptMessages(params?.arguments ?? {}),
+        },
+      },
+      useFramedOutput
+    );
     return;
   }
 

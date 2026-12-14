@@ -72,7 +72,7 @@ export function escapeXmlAttr(value) {
     .replace(/>/g, '&gt;');
 }
 
-function sanitizeColor(color) {
+export function sanitizeColor(color) {
   const cleaned = typeof color === 'string' ? color.trim() : '';
   if (!cleaned || cleaned.length > 64 || /[<>"]/.test(cleaned)) {
     return 'currentColor';
@@ -350,6 +350,20 @@ function renderChildNodes(resolved, color, { jsx = false, indent = '  ' } = {}) 
       return `${indent}<${tag}${attrStr ? ` ${attrStr}` : ''} />`;
     })
     .join('\n');
+}
+
+export function renderResolvedIconGroup(
+  resolved,
+  color,
+  { transform = '', indent = '  ' } = {}
+) {
+  const safeColor = sanitizeColor(color);
+  const children = renderChildNodes(resolved, safeColor, { jsx: false, indent: `${indent}  ` });
+  const transformAttr = transform ? ` transform="${escapeXmlAttr(transform)}"` : '';
+  if (resolved.paintMode === 'fill') {
+    return `${indent}<g${transformAttr} fill="${escapeXmlAttr(safeColor)}">\n${children}\n${indent}</g>`;
+  }
+  return `${indent}<g${transformAttr} fill="none" stroke="${escapeXmlAttr(safeColor)}" stroke-width="${resolved.strokeWidth}" stroke-linecap="round" stroke-linejoin="round">\n${children}\n${indent}</g>`;
 }
 
 export function renderIconSvg(

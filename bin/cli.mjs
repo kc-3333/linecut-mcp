@@ -9,6 +9,7 @@ import {
   searchIcons,
 } from '../src/catalog.mjs';
 import { OPENAI_TOOL_SCHEMAS } from '../src/tools.mjs';
+import { composeLogo } from '../src/fusion.mjs';
 import { startMcpServer } from '../src/mcpServer.mjs';
 
 function parseFlags(argv) {
@@ -58,6 +59,9 @@ Usage:
 
   linecut-mcp component <name> [--format react|vue|svelte|rust-leptos|rust-dioxus|go-templ|flutter|swift|python|html|svg] [--style outline|filled] [--size <n>] [--color <hex>] [--out <file>]
       Generate framework or language icon code (React, Vue, Svelte, Rust, Go, Flutter, Swift, Python, HTML, SVG)
+
+  linecut-mcp compose <primaryIcon> [--secondary <icon>] [--brand <name>] [--layout mark|lockup|badge|container|knockout] [--style outline|filled] [--fg <hex>] [--bg <hex>] [--out <file>] [--json]
+      Compose a brand logo SVG with 16px legibility check and live Proof Sheet URL
 
   linecut-mcp categories [--json]
       List available icon categories
@@ -138,6 +142,34 @@ if (!command) {
     color: typeof flags.color === 'string' ? flags.color : 'currentColor',
   });
   writeMaybeOut(code, flags.out);
+} else if (command === 'compose') {
+  const { positionals, flags } = parseFlags(rawArgs.slice(1));
+  const primaryIcon = positionals[0];
+  const res = composeLogo({
+    primaryIcon,
+    secondaryIcon: typeof flags.secondary === 'string' ? flags.secondary : '',
+    brandName: typeof flags.brand === 'string' ? flags.brand : '',
+    layout: typeof flags.layout === 'string' ? flags.layout : '',
+    style: typeof flags.style === 'string' ? flags.style : 'outline',
+    fgColor: typeof flags.fg === 'string' ? flags.fg : '#0A0A0A',
+    bgColor: typeof flags.bg === 'string' ? flags.bg : '',
+    accentColor: typeof flags.accent === 'string' ? flags.accent : '',
+    size: flags.size ? Number(flags.size) : 128,
+    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.75,
+  });
+  if (!res.ok) {
+    process.stderr.write(`${res.error}\n`);
+    process.exit(1);
+  }
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(res.data, null, 2)}\n`);
+  } else {
+    writeMaybeOut(res.data.svg, flags.out);
+    process.stdout.write(`Proof Sheet: ${res.data.proofSheetUrl}\n`);
+    process.stdout.write(
+      `16px Legibility: ${res.data.legibility16px.score}/100 (${res.data.legibility16px.pass ? 'PASS' : 'WARN'})\n`
+    );
+  }
 } else {
   process.stderr.write(`Unknown command: ${command}\n`);
   printHelp();

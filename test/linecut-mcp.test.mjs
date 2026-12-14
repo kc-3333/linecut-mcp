@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import {
+  composeLogo,
   executeTool,
   getIconByName,
   listCategories,
@@ -57,6 +58,7 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     'package.json',
     path.join('assets', 'banner.svg'),
     path.join('src', 'catalog.mjs'),
+    path.join('src', 'fusion.mjs'),
     path.join('src', 'tools.mjs'),
     path.join('src', 'mcpServer.mjs'),
     path.join('bin', 'cli.mjs'),
@@ -175,8 +177,8 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
 });
 
 test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bots', () => {
-  assert.equal(OPENAI_TOOL_SCHEMAS.length, 4);
-  assert.equal(MCP_TOOL_DEFINITIONS.length, 4);
+  assert.equal(OPENAI_TOOL_SCHEMAS.length, 5);
+  assert.equal(MCP_TOOL_DEFINITIONS.length, 5);
   for (const schema of OPENAI_TOOL_SCHEMAS) {
     assert.equal(schema.type, 'function');
     assert.ok(schema.function.name);
@@ -208,7 +210,7 @@ test('CLI subcommands execute cleanly via Node subprocess', () => {
     encoding: 'utf8',
   });
   const schemas = JSON.parse(schemaStdout);
-  assert.equal(schemas.length, 4);
+  assert.equal(schemas.length, 5);
 
   const rustStdout = execFileSync(
     process.execPath,
@@ -273,10 +275,48 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
   assert.equal(responses[0].id, 1);
   assert.equal(responses[0].result.serverInfo.name, 'linecut-mcp');
   assert.equal(responses[1].id, 2);
-  assert.equal(responses[1].result.tools.length, 4);
+  assert.equal(responses[1].result.tools.length, 5);
   assert.equal(responses[2].id, 3);
   assert.equal(responses[2].result.isError, false);
   const payload = JSON.parse(responses[2].result.content[0].text);
   assert.equal(payload.name, 'crown');
   assert.match(payload.svg, /^<svg[^>]*width="24"/);
+});
+
+test('compose_logo generates deterministic SVG, 16px legibility score, and ?src=mcp Proof Sheet link', () => {
+  const res = executeTool('compose_logo', {
+    primaryIcon: 'droplet',
+    secondaryIcon: 'sparkles',
+    brandName: 'Tidewell',
+    layout: 'lockup',
+    fgColor: '#0A0A0A',
+    accentColor: '#2563EB',
+  });
+  assert.equal(res.ok, true);
+  assert.match(res.data.svg, /<svg[^>]*role="img"/);
+  assert.match(res.data.svg, /Tidewell/);
+  assert.equal(res.data.layout, 'lockup');
+  assert.equal(typeof res.data.legibility16px.score, 'number');
+  assert.equal(typeof res.data.legibility16px.pass, 'boolean');
+
+  const parsedUrl = new URL(res.data.proofSheetUrl);
+  assert.equal(parsedUrl.origin, 'https://linecut.dev');
+  assert.equal(parsedUrl.searchParams.get('view'), 'studio');
+  assert.equal(parsedUrl.searchParams.get('src'), 'mcp');
+  assert.equal(parsedUrl.searchParams.get('icon'), 'droplet');
+  assert.equal(parsedUrl.searchParams.get('icon2'), 'sparkles');
+  assert.equal(parsedUrl.searchParams.get('brand'), 'Tidewell');
+
+  const containerRes = composeLogo({ primaryIcon: 'shield', layout: 'container', bgColor: '#111827' });
+  assert.equal(containerRes.ok, true);
+  assert.match(containerRes.data.svg, /<rect x="8" y="8" width="112" height="112" rx="26" fill="#111827"/);
+
+  const cliOut = execFileSync(
+    process.execPath,
+    [CLI_PATH, 'compose', 'crown', '--brand', 'Royal', '--layout', 'badge', '--json'],
+    { encoding: 'utf8' }
+  );
+  const cliParsed = JSON.parse(cliOut);
+  assert.match(cliParsed.proofSheetUrl, /view=studio&src=mcp/);
+  assert.equal(cliParsed.layout, 'badge');
 });

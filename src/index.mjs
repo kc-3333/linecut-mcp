@@ -11,4 +11,10 @@ export {
   toPascalComponentName,
 } from './catalog.mjs';
 export { executeTool, MCP_TOOL_DEFINITIONS, OPENAI_TOOL_SCHEMAS } from './tools.mjs';
+export {
+  assessLegibility16px,
+  buildProofSheetUrl,
+  composeLogo,
+  SUPPORTED_LOGO_LAYOUTS,
+} from './fusion.mjs';
 export { startMcpServer } from './mcpServer.mjs';

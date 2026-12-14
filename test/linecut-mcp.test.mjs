@@ -96,6 +96,14 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
   assert.ok(searchRes.totalMatches >= 1);
   assert.ok(searchRes.icons.some((i) => i.name.includes('github')));
 
+  for (const intentQuery of ['api key', 'deploy', 'billing', 'payment', 'auth', 'analytics']) {
+    const intentRes = searchIcons({ query: intentQuery, limit: 5 });
+    assert.ok(intentRes.totalMatches >= 1, `Expected results for "${intentQuery}"`);
+  }
+  const aiRes = searchIcons({ query: 'ai', limit: 5 });
+  assert.ok(aiRes.icons.some((i) => i.name === 'bot' || i.name === 'brain' || i.name.includes('sparkle')));
+  assert.ok(fs.existsSync(path.join(ROOT_DIR, 'CREDITS.md')), 'CREDITS.md must exist');
+
   const crown = getIconByName('crown');
   assert.ok(crown);
 

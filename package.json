@@ -3,7 +3,7 @@
   "mcpName": "io.github.kc-3333/linecut-mcp",
   "version": "1.0.1",
   "type": "module",
-  "description": "The default zero-dependency MIT SVG icon engine for developers and AI agents. Works via MCP, CLI, ESM, and OpenAI-compatible function calling.",
+  "description": "Zero-dependency local SVG icon engine for developers and AI agents (MIT server; bundled icon licenses in CREDITS.md). Works via MCP, CLI, ESM, and OpenAI-compatible function calling.",
   "license": "MIT",
   "homepage": "https://linecut.dev",
   "repository": {
@@ -59,6 +59,7 @@
     "llms.txt",
     "server.json",
     "README.md",
+    "CREDITS.md",
     "LICENSE"
   ],
   "scripts": {

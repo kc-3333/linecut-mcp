@@ -112,11 +112,40 @@ export function getIconByName(name) {
   );
 }
 
+const SEARCH_SYNONYMS = {
+  deploy: ['rocket', 'upload', 'cloud', 'server', 'git-branch', 'send'],
+  deployment: ['rocket', 'upload', 'cloud', 'server', 'git-branch'],
+  payment: ['card', 'wallet', 'dollar', 'coin', 'banknote', 'receipt'],
+  pay: ['card', 'wallet', 'dollar', 'coin'],
+  billing: ['card', 'wallet', 'receipt', 'dollar', 'banknote'],
+  invoice: ['receipt', 'file-text', 'document', 'dollar'],
+  auth: ['lock', 'key', 'shield', 'user-check', 'fingerprint'],
+  login: ['lock', 'key', 'user', 'log-in'],
+  analytics: ['chart', 'graph', 'activity', 'trending-up', 'pie-chart'],
+  metrics: ['chart', 'activity', 'gauge', 'trending-up'],
+  fintech: ['wallet', 'chart', 'bank', 'dollar', 'card'],
+  ai: ['bot', 'brain', 'sparkle', 'sparkles', 'cpu', 'wand'],
+  llm: ['bot', 'brain', 'sparkle', 'message-square'],
+  api: ['webhook', 'code', 'key', 'plug', 'terminal', 'server'],
+  hydration: ['droplet', 'water', 'waves', 'cup'],
+  fitness: ['running', 'activity', 'heart', 'dumbbell'],
+};
+
 export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
   const data = loadCatalogData();
   const q = typeof query === 'string' ? query.trim().toLowerCase() : '';
   const cat = typeof category === 'string' ? category.trim().toLowerCase() : '';
   const safeLimit = Math.max(1, Math.min(50, Number.isFinite(Number(limit)) ? Math.round(Number(limit)) : 20));
+  const tokens = q ? q.split(/[\s\-_]+/).filter(Boolean) : [];
+  const synonyms = new Set();
+  if (q && SEARCH_SYNONYMS[q]) {
+    for (const s of SEARCH_SYNONYMS[q]) synonyms.add(s);
+  }
+  for (const t of tokens) {
+    if (SEARCH_SYNONYMS[t]) {
+      for (const s of SEARCH_SYNONYMS[t]) synonyms.add(s);
+    }
+  }
 
   const scored = [];
   for (const item of data.icons) {
@@ -129,20 +158,41 @@ export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
     }
 
     const name = item.n.toLowerCase();
+    const nameWords = name.split('-');
     const categoryLower = item.c.toLowerCase();
     const keywords = (item.k ?? '').toLowerCase();
+    const haystack = `${name} ${keywords} ${categoryLower}`;
     let score = 0;
 
     if (name === q || name === `brand-${q}`) {
-      score = 100;
-    } else if (name.startsWith(q)) {
-      score = 70;
-    } else if (name.includes(q)) {
+      score = 120;
+    } else if (nameWords.includes(q)) {
+      score = 90;
+    } else if (name.startsWith(`${q}-`)) {
+      score = 75;
+    } else if (tokens.length > 1 && tokens.every((t) => haystack.includes(t))) {
+      score = 60 + tokens.filter((t) => nameWords.includes(t)).length * 8;
+    } else if (q.length >= 3 && name.startsWith(q)) {
+      score = 65;
+    } else if (q.length >= 3 && name.includes(q)) {
       score = 45;
-    } else if (keywords.includes(q)) {
+    } else if (keywords.includes(q) && q.length >= 3) {
       score = 25;
-    } else if (categoryLower.includes(q)) {
+    } else if (categoryLower.includes(q) && q.length >= 3) {
       score = 15;
+    }
+
+    for (const syn of synonyms) {
+      let synScore = 0;
+      if (name === syn) synScore = 58;
+      else if (nameWords.includes(syn)) synScore = 52;
+      else if (name.startsWith(syn)) synScore = 46;
+      else if (name.includes(syn)) synScore = 35;
+      if (synScore > score) score = synScore;
+    }
+
+    if (score === 0 && q.length <= 2 && name.includes(q)) {
+      score = 10;
     }
 
     if (score > 0) {

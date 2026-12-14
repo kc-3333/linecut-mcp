@@ -108,6 +108,7 @@ export function getIconByName(name) {
   return (
     iconIndexByName.get(normalized) ??
     iconIndexByName.get(`brand-${normalized}`) ??
+    iconIndexByName.get(`flag-${normalized}`) ??
     null
   );
 }
@@ -164,7 +165,7 @@ export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
     const haystack = `${name} ${keywords} ${categoryLower}`;
     let score = 0;
 
-    if (name === q || name === `brand-${q}`) {
+    if (name === q || name === `brand-${q}` || name === `flag-${q}`) {
       score = 120;
     } else if (nameWords.includes(q)) {
       score = 90;
@@ -191,7 +192,9 @@ export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
       if (synScore > score) score = synScore;
     }
 
-    if (score === 0 && q.length <= 2 && name.includes(q)) {
+    if (score === 0 && q.length === 2 && keywords.split(/\s+/).includes(q)) {
+      score = 70;
+    } else if (score === 0 && q.length <= 2 && name.includes(q)) {
       score = 10;
     }
 
@@ -392,7 +395,12 @@ export function renderIconComponent(
     if (resolved.paintMode === 'fill') {
       return `import React from 'react';
 
-export function ${compName}({ size = ${safeSize}, color = '${safeColor}', ...props }) {
+export interface ${compName}Props extends React.SVGProps<SVGSVGElement> {
+  size?: number | string;
+  color?: string;
+}
+
+export function ${compName}({ size = ${safeSize}, color = '${safeColor}', ...props }: ${compName}Props) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -412,7 +420,13 @@ ${jsxChildren}
 
     return `import React from 'react';
 
-export function ${compName}({ size = ${safeSize}, color = '${safeColor}', strokeWidth = ${resolved.strokeWidth}, ...props }) {
+export interface ${compName}Props extends React.SVGProps<SVGSVGElement> {
+  size?: number | string;
+  color?: string;
+  strokeWidth?: number;
+}
+
+export function ${compName}({ size = ${safeSize}, color = '${safeColor}', strokeWidth = ${resolved.strokeWidth}, ...props }: ${compName}Props) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

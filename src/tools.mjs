@@ -21,7 +21,7 @@ const RAW_TOOLS = [
         },
         category: {
           type: 'string',
-          description: 'Optional category filter (e.g. "Brands", "Development", "Security").',
+          description: 'Optional category filter (e.g. "Brands", "Flags", "Development", "Security").',
         },
         limit: {
           type: 'integer',

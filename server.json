@@ -3,7 +3,7 @@
   "name": "io.github.kc-3333/linecut-mcp",
   "title": "Linecut SVG Icons",
   "description": "Zero-dependency MIT SVG icon engine for developers and AI agents (MCP, CLI, 11 code outputs).",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "websiteUrl": "https://linecut.dev",
   "repository": {
     "url": "https://github.com/kc-3333/linecut-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "linecut-mcp",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       }

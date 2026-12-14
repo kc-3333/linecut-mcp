@@ -6,6 +6,7 @@ import {
   searchIcons,
   SUPPORTED_COMPONENT_FORMATS,
 } from './catalog.mjs';
+import { composeLogo, SUPPORTED_LOGO_LAYOUTS } from './fusion.mjs';
 
 const RAW_TOOLS = [
   {
@@ -127,6 +128,65 @@ const RAW_TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'compose_logo',
+    description:
+      'Compose 1 or 2 Free Linecut icons and an optional brand name into a clean SVG logo with a 16px legibility score and a live linecut.dev Proof Sheet link (?src=mcp).',
+    parameters: {
+      type: 'object',
+      required: ['primaryIcon'],
+      properties: {
+        primaryIcon: {
+          type: 'string',
+          description: 'Primary icon slug from search_icons (e.g. "droplet", "crown", "shield").',
+        },
+        secondaryIcon: {
+          type: 'string',
+          description: 'Optional secondary icon slug to fuse as a corner badge (e.g. "sparkles", "bolt").',
+        },
+        brandName: {
+          type: 'string',
+          description: 'Optional brand or app name for lockup and Proof Sheet preview.',
+        },
+        layout: {
+          type: 'string',
+          enum: SUPPORTED_LOGO_LAYOUTS,
+          description: 'Composition layout: mark, lockup, badge, container, or knockout.',
+        },
+        style: {
+          type: 'string',
+          enum: ['outline', 'filled'],
+          default: 'outline',
+        },
+        fgColor: {
+          type: 'string',
+          default: '#0A0A0A',
+          description: 'Foreground or wordmark hex/CSS color.',
+        },
+        bgColor: {
+          type: 'string',
+          description: 'Container or badge background hex/CSS color.',
+        },
+        accentColor: {
+          type: 'string',
+          description: 'Optional accent color for the secondary icon.',
+        },
+        size: {
+          type: 'integer',
+          minimum: 16,
+          maximum: 512,
+          default: 128,
+        },
+        strokeWidth: {
+          type: 'number',
+          minimum: 0.5,
+          maximum: 4,
+          default: 1.75,
+        },
+      },
+      additionalProperties: false,
+    },
+  },
 ];
 
 export const MCP_TOOL_DEFINITIONS = RAW_TOOLS.map((tool) => ({
@@ -223,8 +283,23 @@ export function executeTool(name, rawArgs = {}) {
     };
   }
 
+  if (name === 'compose_logo') {
+    return composeLogo({
+      primaryIcon: args.primaryIcon,
+      secondaryIcon: args.secondaryIcon,
+      brandName: args.brandName,
+      layout: args.layout,
+      style: args.style,
+      fgColor: args.fgColor,
+      bgColor: args.bgColor,
+      accentColor: args.accentColor,
+      size: args.size,
+      strokeWidth: args.strokeWidth,
+    });
+  }
+
   return {
     ok: false,
-    error: `Unknown tool "${name}". Available tools: search_icons, get_icon_svg, get_icon_component, list_categories.`,
+    error: `Unknown tool "${name}". Available tools: search_icons, get_icon_svg, get_icon_component, list_categories, compose_logo.`,
   };
 }

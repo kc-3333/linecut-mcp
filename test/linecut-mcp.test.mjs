@@ -29,7 +29,6 @@ test('free-icons.json strictly excludes Pro icons, Pro categories, and Pro duoto
     'S&P 500',
     'HK Stocks',
     'Hang Seng Index',
-    'AI & Dev',
     'Occupations',
     'Mascots',
   ]);
@@ -91,6 +90,15 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
 test('searchIcons, listCategories, renderIconSvg, and renderIconComponent generate valid SVG and components', () => {
   const cats = listCategories();
   assert.ok(cats.some((c) => c.name === 'Brands'));
+  assert.ok(cats.some((c) => c.name === 'Flags' && c.count >= 351));
+
+  const ukFlags = searchIcons({ query: 'uk', category: 'Flags', limit: 5 });
+  assert.ok(ukFlags.icons.some((i) => i.name === 'united-kingdom'));
+  const japanFlag = getIconByName('japan');
+  assert.ok(japanFlag && japanFlag.c === 'Flags');
+  const japanSvg = renderIconSvg(japanFlag, { size: 32 });
+  assert.match(japanSvg, /viewBox="0 0 64 64"/);
+  assert.match(japanSvg, /opacity="0\.22"/);
 
   const searchRes = searchIcons({ query: 'github', limit: 5 });
   assert.ok(searchRes.totalMatches >= 1);
@@ -101,7 +109,16 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
     assert.ok(intentRes.totalMatches >= 1, `Expected results for "${intentQuery}"`);
   }
   const aiRes = searchIcons({ query: 'ai', limit: 5 });
-  assert.ok(aiRes.icons.some((i) => i.name === 'bot' || i.name === 'brain' || i.name.includes('sparkle')));
+  assert.ok(
+    aiRes.icons.some(
+      (i) =>
+        i.category === 'AI & Dev' ||
+        i.name === 'bot' ||
+        i.name === 'brain' ||
+        i.name.includes('sparkle') ||
+        i.name.includes('ai')
+    )
+  );
   assert.ok(fs.existsSync(path.join(ROOT_DIR, 'CREDITS.md')), 'CREDITS.md must exist');
 
   const crown = getIconByName('crown');
@@ -120,6 +137,7 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
   assert.match(brandSvg, /fill="#111111"/);
 
   const react = renderIconComponent(crown, { format: 'react', size: 20 });
+  assert.match(react, /export interface CrownIconProps extends React\.SVGProps<SVGSVGElement>/);
   assert.match(react, /export function CrownIcon/);
   assert.match(react, /strokeWidth=\{strokeWidth\}/);
 

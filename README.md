@@ -12,7 +12,7 @@
   <a href="https://linecut.dev"><img src="https://img.shields.io/badge/studio-linecut.dev-0A0A0A.svg" alt="linecut.dev" /></a>
 </p>
 
-**`linecut-mcp`** is a fast, zero-dependency local icon engine for picking, importing, and designing consistent MIT SVG icons across **Rust (Leptos / Dioxus), Go (Templ), Python, Flutter, Swift, React, Vue, Svelte, HTML, and raw SVG**.
+**`linecut-mcp`** is a fast, zero-dependency local icon engine for picking, importing, and designing consistent SVG icons across **Rust (Leptos / Dioxus), Go (Templ), Python, Flutter, Swift, React, Vue, Svelte, HTML, and raw SVG**.
 
 Use it over **MCP**, **CLI**, **OpenAI-compatible function calling**, or **ESM** with uniform stroke geometry, `currentColor` theming, and direct customization in the browser studio at **[https://linecut.dev](https://linecut.dev)**.
 
@@ -161,13 +161,13 @@ const svg = renderIconSvg(icon, { style: 'filled', size: 32, color: '#0A0A0A' })
 const reactCode = renderIconComponent(icon, { format: 'react', size: 24 });
 ```
 
-Or import the MIT JSON catalog directly from `./data/free-icons.json`.
+Or import the JSON catalog directly from `./data/free-icons.json`. See [CREDITS.md](./CREDITS.md) for upstream icon licenses (Solar CC BY 4.0, Lucide ISC, Tabler MIT, Simple Icons CC0 1.0).
 
 ---
 
 ## Custom Icon Design & Pro Library
 
-`linecut-mcp` includes Linecut's Free MIT icon collection (`outline` and `filled`).
+`linecut-mcp` includes Linecut's Free icon collection (`outline` and `filled`). Server code is MIT; bundled icon set licenses are listed in [CREDITS.md](./CREDITS.md).
 
 Open **[https://linecut.dev](https://linecut.dev)** when you want to:
 - **Design & Customize Icons:** Edit Bezier curves, adjust stroke geometry, knife-slice paths, and combine up to 3 marks side-by-side in the browser Vector Studio.
@@ -178,4 +178,4 @@ Open **[https://linecut.dev](https://linecut.dev)** when you want to:
 If this helps you build faster, consider starring the repo so more developers discover it.
 
 Questions or support: `support@linecut.dev`
-License: [MIT](./LICENSE)
+License: [MIT](./LICENSE) (server) · [CREDITS.md](./CREDITS.md) (icon sets)

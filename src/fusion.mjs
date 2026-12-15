@@ -1,7 +1,7 @@
 import {
   escapeXmlAttr,
   getIconByName,
-  renderResolvedIconGroup,
+  renderResolvedIconLayer,
   resolveFreeIconGeometry,
   sanitizeColor,
 } from './catalog.mjs';
@@ -128,7 +128,7 @@ export function composeLogo({
   bgColor = '',
   accentColor = '',
   size = 128,
-  strokeWidth = 1.75,
+  strokeWidth = 1.5,
 } = {}) {
   const primaryName = String(primaryIcon ?? '').trim();
   if (!primaryName) {
@@ -191,6 +191,7 @@ export function composeLogo({
 
   // Compose on a deterministic 128x128 mark canvas (expanded horizontally for lockup)
   const markBox = 128;
+  const defsBlocks = [];
   const layers = [];
 
   if (resolvedLayout === 'container' || resolvedLayout === 'knockout') {
@@ -207,27 +208,30 @@ export function composeLogo({
     const mainScale = (resolvedLayout === 'mark' || resolvedLayout === 'lockup' ? 76 : 56) / primaryResolved.viewBoxSize;
     const mainTarget = primaryResolved.viewBoxSize * mainScale;
     const mainOffset = (markBox - mainTarget) / 2 - 4;
-    layers.push(
-      renderResolvedIconGroup(primaryResolved, markInk, {
-        transform: `translate(${mainOffset.toFixed(2)} ${mainOffset.toFixed(2)}) scale(${mainScale.toFixed(4)})`,
-      })
-    );
+    const priLayer = renderResolvedIconLayer(primaryResolved, markInk, {
+      transform: `translate(${mainOffset.toFixed(2)} ${mainOffset.toFixed(2)}) scale(${mainScale.toFixed(4)})`,
+      maskId: 'lc-compose-pri',
+    });
+    if (priLayer.defs) defsBlocks.push(priLayer.defs);
+    layers.push(priLayer.group);
 
     const badgeBg = resolvedLayout === 'mark' || resolvedLayout === 'lockup' ? '#FFFFFF' : safeBg;
     layers.push(`  <circle cx="92" cy="92" r="22" fill="${escapeXmlAttr(badgeBg)}" />`);
     const sScale = 28 / secondaryResolved.viewBoxSize;
     const sOffset = 92 - 14;
-    layers.push(
-      renderResolvedIconGroup(secondaryResolved, safeAccent, {
-        transform: `translate(${sOffset.toFixed(2)} ${sOffset.toFixed(2)}) scale(${sScale.toFixed(4)})`,
-      })
-    );
+    const secLayer = renderResolvedIconLayer(secondaryResolved, safeAccent, {
+      transform: `translate(${sOffset.toFixed(2)} ${sOffset.toFixed(2)}) scale(${sScale.toFixed(4)})`,
+      maskId: 'lc-compose-sec',
+    });
+    if (secLayer.defs) defsBlocks.push(secLayer.defs);
+    layers.push(secLayer.group);
   } else {
-    layers.push(
-      renderResolvedIconGroup(primaryResolved, markInk, {
-        transform: `translate(${pOffset.toFixed(2)} ${pOffset.toFixed(2)}) scale(${pScale.toFixed(4)})`,
-      })
-    );
+    const priLayer = renderResolvedIconLayer(primaryResolved, markInk, {
+      transform: `translate(${pOffset.toFixed(2)} ${pOffset.toFixed(2)}) scale(${pScale.toFixed(4)})`,
+      maskId: 'lc-compose-pri',
+    });
+    if (priLayer.defs) defsBlocks.push(priLayer.defs);
+    layers.push(priLayer.group);
   }
 
   let vbWidth = markBox;
@@ -241,7 +245,8 @@ export function composeLogo({
     );
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthAttr}" height="${safeSize}" viewBox="0 0 ${vbWidth} ${markBox}" role="img" aria-label="${escapeXmlAttr(cleanBrand || primary.n)}">\n${layers.join('\n')}\n</svg>`;
+  const allChildren = [...defsBlocks, ...layers].join('\n');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthAttr}" height="${safeSize}" viewBox="0 0 ${vbWidth} ${markBox}" role="img" aria-label="${escapeXmlAttr(cleanBrand || primary.n)}">\n${allChildren}\n</svg>`;
 
   const proofSheetUrl = buildProofSheetUrl({
     primaryIcon: primary.n,
@@ -267,7 +272,7 @@ export function composeLogo({
       style: safeStyle,
       legibility16px,
       iconsUsed,
-      attributionNotice: 'See CREDITS.md for bundled icon licenses (Solar CC BY 4.0, Lucide ISC, Tabler/Phosphor MIT, Simple Icons CC0).',
+      attributionNotice: 'See CREDITS.md for bundled upstream icon licenses (Hugeicons/Tabler/Phosphor/Iconoir/Heroicons/Myna UI/Devicon/Skill Icons MIT, Lucide ISC, Solar CC BY 4.0, Simple Icons/SVG Logos CC0).',
     },
   };
 }

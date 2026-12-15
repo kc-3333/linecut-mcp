@@ -54,10 +54,10 @@ Usage:
   linecut-mcp search <query> [--category <cat>] [--limit <n>] [--json]
       Search free SVG icons
 
-  linecut-mcp svg <name> [--style outline|filled] [--size <n>] [--stroke <n>] [--color <hex>] [--out <file>]
+  linecut-mcp svg <name> [--style outline|filled] [--size <n>] [--stroke <n>] [--color <hex>] [--brand-color-mode mono|color] [--out <file>]
       Output clean standalone SVG markup
 
-  linecut-mcp component <name> [--format react|vue|svelte|rust-leptos|rust-dioxus|go-templ|flutter|swift|python|html|svg] [--style outline|filled] [--size <n>] [--color <hex>] [--out <file>]
+  linecut-mcp component <name> [--format react|vue|svelte|rust-leptos|rust-dioxus|go-templ|flutter|swift|python|html|svg] [--style outline|filled] [--size <n>] [--stroke <n>] [--color <hex>] [--brand-color-mode mono|color] [--out <file>]
       Generate framework or language icon code (React, Vue, Svelte, Rust, Go, Flutter, Swift, Python, HTML, SVG)
 
   linecut-mcp compose <primaryIcon> [--secondary <icon>] [--brand <name>] [--layout mark|lockup|badge|container|knockout] [--style outline|filled] [--fg <hex>] [--bg <hex>] [--out <file>] [--json]
@@ -122,8 +122,9 @@ if (!command) {
   const svg = renderIconSvg(icon, {
     style: typeof flags.style === 'string' ? flags.style : 'outline',
     size: flags.size ? Number(flags.size) : 24,
-    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.75,
+    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.5,
     color: typeof flags.color === 'string' ? flags.color : 'currentColor',
+    brandColorMode: typeof flags['brand-color-mode'] === 'string' ? flags['brand-color-mode'] : 'mono',
   });
   writeMaybeOut(svg, flags.out);
 } else if (command === 'component') {
@@ -138,8 +139,9 @@ if (!command) {
     format: typeof flags.format === 'string' ? flags.format : 'react',
     style: typeof flags.style === 'string' ? flags.style : 'outline',
     size: flags.size ? Number(flags.size) : 24,
-    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.75,
+    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.5,
     color: typeof flags.color === 'string' ? flags.color : 'currentColor',
+    brandColorMode: typeof flags['brand-color-mode'] === 'string' ? flags['brand-color-mode'] : 'mono',
   });
   writeMaybeOut(code, flags.out);
 } else if (command === 'compose') {
@@ -155,7 +157,7 @@ if (!command) {
     bgColor: typeof flags.bg === 'string' ? flags.bg : '',
     accentColor: typeof flags.accent === 'string' ? flags.accent : '',
     size: flags.size ? Number(flags.size) : 128,
-    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.75,
+    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.5,
   });
   if (!res.ok) {
     process.stderr.write(`${res.error}\n`);

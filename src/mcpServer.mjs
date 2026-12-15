@@ -1,8 +1,13 @@
+import fs from 'node:fs';
 import { executeTool, MCP_TOOL_DEFINITIONS } from './tools.mjs';
+
+const PKG_VERSION = JSON.parse(
+  fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+).version;
 
 const SERVER_INFO = {
   name: 'linecut-mcp',
-  version: '1.0.0',
+  version: PKG_VERSION,
 };
 
 const SUPPORTED_PROTOCOL_VERSION = '2024-11-05';

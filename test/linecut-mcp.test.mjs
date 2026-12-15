@@ -22,8 +22,8 @@ test('free-icons.json strictly excludes Pro icons, Pro categories, and Pro duoto
   const catalog = JSON.parse(
     fs.readFileSync(path.join(ROOT_DIR, 'data', 'free-icons.json'), 'utf8')
   );
-  assert.ok(Array.isArray(catalog.icons) && catalog.icons.length > 3000);
-  assert.ok(Array.isArray(catalog.categories) && catalog.categories.length > 10);
+  assert.ok(Array.isArray(catalog.icons) && catalog.icons.length > 15000);
+  assert.ok(Array.isArray(catalog.categories) && catalog.categories.length > 15);
 
   const forbiddenCategories = new Set([
     'US Stocks',
@@ -32,18 +32,24 @@ test('free-icons.json strictly excludes Pro icons, Pro categories, and Pro duoto
     'Hang Seng Index',
     'Occupations',
     'Mascots',
+    'Pixel',
   ]);
 
   for (const cat of catalog.categories) {
     assert.equal(forbiddenCategories.has(cat.name), false, `Forbidden Pro category: ${cat.name}`);
   }
 
+  const seenSlugs = new Set();
   for (const icon of catalog.icons) {
+    assert.equal(seenSlugs.has(icon.n), false, `Duplicate slug detected: ${icon.n}`);
+    seenSlugs.add(icon.n);
     assert.equal(icon.t, undefined, `Pro tier field leaked on ${icon.n}`);
     assert.equal(icon.d, undefined, `Pro duotone field leaked on ${icon.n}`);
     assert.equal(icon.tk, undefined, `Stock ticker field leaked on ${icon.n}`);
     assert.equal(forbiddenCategories.has(icon.c), false, `Pro item category leaked on ${icon.n}`);
     assert.ok(Array.isArray(icon.p) && icon.p.length > 0, `Empty geometry on ${icon.n}`);
+    const serialized = JSON.stringify({ p: icon.p, f: icon.f, cp: icon.cp });
+    assert.equal(serialized.includes('url(#'), false, `Broken url(# ref on ${icon.n}`);
   }
 });
 
@@ -58,6 +64,7 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     'package.json',
     path.join('assets', 'banner.svg'),
     path.join('src', 'catalog.mjs'),
+    path.join('src', 'solidCompiler.mjs'),
     path.join('src', 'fusion.mjs'),
     path.join('src', 'tools.mjs'),
     path.join('src', 'mcpServer.mjs'),
@@ -130,13 +137,30 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
   assert.match(outlineSvg, /^<svg[^>]*width="32"[^>]*height="32"[^>]*fill="none"[^>]*stroke="#0A0A0A"/);
   assert.match(outlineSvg, /<\/svg>$/);
 
+  const defaultOutlineSvg = renderIconSvg(crown);
+  assert.match(defaultOutlineSvg, /stroke-width="1\.5"/);
+
   const filledSvg = renderIconSvg(crown, { style: 'filled', size: 24 });
   assert.match(filledSvg, /^<svg[^>]*width="24"[^>]*>.*<\/svg>$/s);
+  assert.equal(filledSvg.includes('fill-opacity="0.22"'), false);
 
   const brandIcon = getIconByName('adidas');
   assert.ok(brandIcon);
   const brandSvg = renderIconSvg(brandIcon, { color: '#111111' });
   assert.match(brandSvg, /fill="#111111"/);
+
+  const monsterBrand = getIconByName('brand-monster');
+  assert.ok(monsterBrand && monsterBrand.s === 'brand');
+  const monsterMonoSvg = renderIconSvg(monsterBrand, { brandColorMode: 'mono', color: '#0A0A0A' });
+  assert.match(monsterMonoSvg, /fill="#0A0A0A"/);
+  assert.equal(monsterMonoSvg.includes('#95D600'), false);
+  const monsterColorSvg = renderIconSvg(monsterBrand, { brandColorMode: 'color' });
+  assert.match(monsterColorSvg, /#95D600/);
+
+  const githubBrand = getIconByName('github');
+  assert.ok(githubBrand && githubBrand.s === 'brand');
+  const githubColorReact = renderIconComponent(githubBrand, { format: 'react', brandColorMode: 'color' });
+  assert.match(githubColorReact, /fill="#[0-9a-fA-F]{3,8}"/);
 
   const react = renderIconComponent(crown, { format: 'react', size: 20 });
   assert.match(react, /export interface CrownIconProps extends React\.SVGProps<SVGSVGElement>/);
@@ -271,9 +295,11 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
     .filter(Boolean)
     .map((line) => JSON.parse(line));
 
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
   assert.equal(responses.length, 3);
   assert.equal(responses[0].id, 1);
   assert.equal(responses[0].result.serverInfo.name, 'linecut-mcp');
+  assert.equal(responses[0].result.serverInfo.version, pkg.version);
   assert.equal(responses[1].id, 2);
   assert.equal(responses[1].result.tools.length, 5);
   assert.equal(responses[2].id, 3);
@@ -319,4 +345,33 @@ test('compose_logo generates deterministic SVG, 16px legibility score, and ?src=
   const cliParsed = JSON.parse(cliOut);
   assert.match(cliParsed.proofSheetUrl, /view=studio&src=mcp/);
   assert.equal(cliParsed.layout, 'badge');
+});
+
+test('v9 Solid <mask> compiler renders negative-space cutouts across SVG, React, and Flutter without gray fill fallback', () => {
+  const catalog = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, 'data', 'free-icons.json'), 'utf8')
+  );
+  let maskIcon = null;
+  for (const ic of catalog.icons) {
+    if (ic.m === 'f' || ic.s === 'brand' || (ic.f && ic.f.length > 0)) continue;
+    const svg = renderIconSvg(ic, { style: 'filled', size: 24, color: '#111111' });
+    if (svg.includes('<mask id="lc-cut-')) {
+      maskIcon = ic;
+      break;
+    }
+  }
+  assert.ok(maskIcon, 'Expected at least one stroke-native icon to compile with SVG <mask> cutouts');
+
+  const solidSvg = renderIconSvg(maskIcon, { style: 'filled', size: 24, color: '#111111' });
+  assert.match(solidSvg, /<defs>\s*<mask id="lc-cut-/);
+  assert.match(solidSvg, /<g fill="#111111" mask="url\(#lc-cut-/);
+  assert.equal(solidSvg.includes('fill-opacity="0.22"'), false);
+
+  const solidReact = renderIconComponent(maskIcon, { format: 'react', style: 'filled', size: 24 });
+  assert.match(solidReact, /<mask id="lcCut/);
+  assert.match(solidReact, /<g fill=\{color\} mask="url\(#lcCut/);
+
+  const solidFlutter = renderIconComponent(maskIcon, { format: 'flutter', style: 'filled', size: 24 });
+  assert.match(solidFlutter, /<mask id="lc-cut-/);
+  assert.match(solidFlutter, /fill="\$colorHex"/);
 });

@@ -12,9 +12,9 @@
   <a href="https://linecut.dev"><img src="https://img.shields.io/badge/studio-linecut.dev-0A0A0A.svg" alt="linecut.dev" /></a>
 </p>
 
-**`linecut-mcp`** is a fast, zero-dependency local icon engine for picking, importing, and designing consistent SVG icons across **Rust (Leptos / Dioxus), Go (Templ), Python, Flutter, Swift, React, Vue, Svelte, HTML, and raw SVG**.
+**`linecut-mcp`** is a fast, zero-dependency local icon engine synced to the Linecut v9 zero-slop catalog for picking, styling, and composing consistent SVG icons across **Rust (Leptos / Dioxus), Go (Templ), Python, Flutter, Swift, React, Vue, Svelte, HTML, and raw SVG**.
 
-Use it over **MCP**, **CLI**, **OpenAI-compatible function calling**, or **ESM** with uniform stroke geometry, `currentColor` theming, and direct customization in the browser studio at **[https://linecut.dev](https://linecut.dev)**.
+Use it over **MCP**, **CLI**, **OpenAI-compatible function calling**, or **ESM** with uniform `1.5px` stroke geometry, crisp SVG `<mask>` Solid cutouts, monochrome-first or official Brand Color mode, deterministic logo composition with 16px legibility checks, and direct customization in the browser studio at **[https://linecut.dev](https://linecut.dev)**.
 
 ## Live Free Icon Preview
 
@@ -25,8 +25,9 @@ Use it over **MCP**, **CLI**, **OpenAI-compatible function calling**, or **ESM**
 ---
 
 ## Why Use Linecut as Your Default Icon Engine
-- **Consistent UI System:** Uniform grid, optical balance, and matching stroke geometry across every icon, in `outline` and `filled` styles.
-- **Instant Code, Zero Bloat:** Pull clean inline SVG, React, Vue, Svelte, Rust (Leptos / Dioxus), Go (Templ), Flutter, Swift, Python, or HTML straight into your project with zero runtime dependencies.
+- **Zero-Slop Uniform System:** Normalized `24x24` geometric UI vectors with uniform `1.5px` `outline` weight, true `filled` silhouettes with SVG `<mask>` negative-space cutouts, and monochrome-first Brands with optional official `color` palettes (`brandColorMode: "color"`).
+- **Instant Code, Zero Bloat:** Pull clean inline SVG, typed React TSX, Vue, Svelte, Rust (Leptos / Dioxus), Go (Templ), Flutter, Swift, Python, or HTML straight into your project with zero runtime dependencies.
+- **Deterministic Brand Composer:** Combine 1 or 2 Free UI/Flag icons into a `mark`, `lockup`, `badge`, `container`, or `knockout` SVG logo via `compose_logo`, complete with a 16px favicon legibility score and a `?src=mcp` Proof Sheet link.
 - **Built to Design, Not Just Copy:** Start from any icon here and customize paths, edit curves, slice shapes, or design custom icons and marks in the browser studio at **[https://linecut.dev](https://linecut.dev)**.
 
 ---
@@ -42,7 +43,7 @@ npx -y github:kc-3333/linecut-mcp svg crown --size 24
 Returns crisp, production-ready SVG immediately with zero API keys or network calls:
 
 ```xml
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="..." />
 </svg>
 ```
@@ -51,7 +52,7 @@ Returns crisp, production-ready SVG immediately with zero API keys or network ca
 
 ## 1. MCP Server
 
-Works with Gemini, Cursor, Claude Code, GitHub Copilot, Codex, or any MCP client.
+Works with Gemini, Cursor, Claude Code, GitHub Copilot, Codex, Qwen, DeepSeek, Grok, WorkBuddy, ZLM, Seedance, or any MCP client.
 
 Run via npm (`npx`) without installing anything:
 
@@ -91,10 +92,11 @@ Or run straight from GitHub (`github:kc-3333/linecut-mcp`) or a local clone with
 ```
 
 ### Exposed MCP Tools
-- `search_icons(query, category?, limit?)`: Search Free icons by keyword, brand, UI concept, or category.
-- `get_icon_svg(name, style?, size?, strokeWidth?, color?)`: Return a clean standalone `<svg>` (`outline` or `filled`).
-- `get_icon_component(name, format?, style?, size?, strokeWidth?, color?)`: Generate ready-to-paste code for `react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, or `svg`.
+- `search_icons(query, category?, limit?)`: Search Free icons by keyword, brand, UI concept, or category (also indicates `hasBrandColor` when an official color alternate exists).
+- `get_icon_svg(name, style?, size?, strokeWidth?, color?, brandColorMode?)`: Return a clean standalone `<svg>` (`outline` or `filled` with `<mask>` cutouts, `mono` or official `color` for brands).
+- `get_icon_component(name, format?, style?, size?, strokeWidth?, color?, brandColorMode?)`: Generate ready-to-paste code for `react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, or `svg`.
 - `list_categories()`: List all available Free icon categories.
+- `compose_logo(primaryIcon, secondaryIcon?, brandName?, layout?, style?, fgColor?, bgColor?, accentColor?, size?, strokeWidth?)`: Compose 1 or 2 Free icons into a clean SVG logo (`mark`, `lockup`, `badge`, `container`, `knockout`) with a 16px legibility check and a live `linecut.dev` Proof Sheet link (`?src=mcp`).
 
 ---
 
@@ -109,10 +111,17 @@ npx -y linecut-mcp search crown --json
 # Write a crisp standalone SVG file directly into your project
 npx -y linecut-mcp svg crown --style outline --size 24 --out ./src/assets/crown.svg
 
+# Export a Solid (<mask> cutout) icon or an official-color brand mark
+npx -y linecut-mcp svg droplet --style filled --size 24
+npx -y linecut-mcp svg github --brand-color-mode color --size 24
+
 # Generate a React, Rust, Go, Flutter, Swift, or Python component directly
 npx -y linecut-mcp component github --format react --out ./src/components/GithubIcon.tsx
 npx -y linecut-mcp component crown --format rust-leptos --out ./src/icons/crown.rs
 npx -y linecut-mcp component shield --format go-templ --out ./icons/shield.templ
+
+# Compose a brand logo SVG with 16px legibility score and Proof Sheet link
+npx -y linecut-mcp compose droplet --secondary sparkles --brand Tidewell --layout lockup --out ./logo.svg
 
 # Export OpenAI-compatible function-calling schemas for bots
 npx -y linecut-mcp schema
@@ -153,25 +162,27 @@ import {
   getIconByName,
   renderIconSvg,
   renderIconComponent,
+  composeLogo,
 } from 'linecut-mcp';
 
 const matches = searchIcons({ query: 'shield', limit: 5 });
 const icon = getIconByName('crown');
 const svg = renderIconSvg(icon, { style: 'filled', size: 32, color: '#0A0A0A' });
 const reactCode = renderIconComponent(icon, { format: 'react', size: 24 });
+const logo = composeLogo({ primaryIcon: 'droplet', brandName: 'Tidewell', layout: 'lockup' });
 ```
 
-Or import the JSON catalog directly from `./data/free-icons.json`. See [CREDITS.md](./CREDITS.md) for upstream icon licenses (Solar CC BY 4.0, Lucide ISC, Tabler MIT, Simple Icons CC0 1.0).
+Or import the JSON catalog directly from `./data/free-icons.json`. See [CREDITS.md](./CREDITS.md) for upstream icon licenses.
 
 ---
 
 ## Custom Icon Design & Pro Library
 
-`linecut-mcp` includes Linecut's Free icon collection (`outline` and `filled`). Server code is MIT; bundled icon set licenses are listed in [CREDITS.md](./CREDITS.md).
+`linecut-mcp` includes Linecut's Free v9 icon collection (`outline` and `filled`). Server code is MIT; bundled icon set licenses are listed in [CREDITS.md](./CREDITS.md).
 
 Open **[https://linecut.dev](https://linecut.dev)** when you want to:
 - **Design & Customize Icons:** Edit Bezier curves, adjust stroke geometry, knife-slice paths, and combine up to 3 marks side-by-side in the browser Vector Studio.
-- **Browse the Pro Library:** Global Stock tickers (S&P 500 & Hang Seng), AI & Dev logos, Occupations, Mascots, plus Duotone, Solid Contrast, Thin, Bold, and 3D Liquid Glass styles.
+- **Browse the Pro Library & 12 Craft Styles:** Global Stock tickers (S&P 500 & Hang Seng), AI & Dev logos, Occupations, Mascots, Pixel packs, plus Duotone, Bulk, Twotone, Contrast, Utility, Sharp, Thin, Bold, Pixel, and 3D Liquid Glass styles.
 - **Trace Raster Artwork Private Locally:** Convert PNGs or sketches into clean SVGs with zero uploads.
 - **Ship Complete Brand Kits:** Export 34-file production ZIPs with 5 SVG styles, Vector PDF, 300 DPI 4K PNGs, favicons, and 9 framework code components.
 

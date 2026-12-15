@@ -1,13 +1,14 @@
 # linecut-mcp
 
-> The default zero-dependency Free MIT SVG icon engine for developers and AI agents (https://linecut.dev). Works via MCP, CLI, ESM, and OpenAI-compatible function calling (compatible with Gemini, Cursor, Claude Code, Copilot, Codex, Grok, WorkBuddy, Qwen, DeepSeek, ZLM, Seedance, and standard Node apps).
+> The default zero-dependency Free MIT SVG icon engine and logo composer for developers and AI agents (https://linecut.dev). Synced to the Linecut v9 zero-slop catalog. Works via MCP, CLI, ESM, and OpenAI-compatible function calling (compatible with Gemini, Cursor, Claude Code, Copilot, Codex, Grok, WorkBuddy, Qwen, DeepSeek, ZLM, Seedance, and standard Node apps).
 
 ## Quick Commands
 - MCP stdio server: `npx -y linecut-mcp` (or `npx -y github:kc-3333/linecut-mcp`, or `node ./bin/cli.mjs mcp`)
 - OpenAI-compatible function schemas: `node ./bin/cli.mjs schema`
 - Search icons: `node ./bin/cli.mjs search <query> --json`
-- Export SVG: `node ./bin/cli.mjs svg <name> --style outline|filled --size 24`
+- Export SVG: `node ./bin/cli.mjs svg <name> --style outline|filled --size 24 --brand-color-mode mono|color`
 - Export Component: `node ./bin/cli.mjs component <name> --format react|vue|svelte|rust-leptos|rust-dioxus|go-templ|flutter|swift|python|html|svg`
+- Compose Logo: `node ./bin/cli.mjs compose <primaryIcon> [--secondary <icon>] [--brand <name>] [--layout mark|lockup|badge|container|knockout] --json`
 
 ## Package Exports (`linecut-mcp`)
 - `searchIcons({ query, category, limit })`
@@ -15,9 +16,10 @@
 - `listCategories()`
 - `renderIconSvg(icon, options)`
 - `renderIconComponent(icon, options)`
+- `composeLogo(options)`
 - `OPENAI_TOOL_SCHEMAS`, `MCP_TOOL_DEFINITIONS`, `executeTool(name, args)`
 - `startMcpServer()`
-- `./data/free-icons.json` (clean MIT JSON catalog, `outline` + `filled`)
+- `./data/free-icons.json` (clean v9 Free JSON catalog, `outline` + `<mask>` `filled` + optional `cp` official brand colors)
 
 ## Custom Icon Design Studio & Pro Library
 - Browser Studio & Pro Library: https://linecut.dev

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { compileSolidStyle } from './solidCompiler.mjs';
 
 let cachedCatalog = null;
 let iconIndexByName = null;
@@ -17,7 +18,7 @@ function loadCatalogData() {
 
 export function formatIconLabel(slug) {
   return String(slug)
-    .replace(/^(brand|dev)-/, '')
+    .replace(/^(brand|dev|flag)-/, '')
     .split('-')
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
@@ -88,12 +89,8 @@ function clampSize(size) {
 
 function clampStrokeWidth(value) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return 1.75;
+  if (!Number.isFinite(n)) return 1.5;
   return Math.max(0.5, Math.min(4, Number(n.toFixed(2))));
-}
-
-function hasExplicitStrokeNode(nodes) {
-  return Array.isArray(nodes) && nodes.some(([, attrs]) => typeof attrs?.stroke === 'string' && attrs.stroke !== 'none');
 }
 
 export function listCategories() {
@@ -105,12 +102,22 @@ export function getIconByName(name) {
   if (typeof name !== 'string' || !name.trim()) return null;
   loadCatalogData();
   const normalized = name.trim().toLowerCase();
-  return (
+
+  const direct =
     iconIndexByName.get(normalized) ??
     iconIndexByName.get(`brand-${normalized}`) ??
-    iconIndexByName.get(`flag-${normalized}`) ??
-    null
-  );
+    iconIndexByName.get(`flag-${normalized}`);
+  if (direct) return direct;
+
+  if (normalized.startsWith('brand-')) {
+    const candidate = iconIndexByName.get(normalized.slice(6));
+    if (candidate && candidate.s === 'brand') return candidate;
+  }
+  if (normalized.startsWith('flag-')) {
+    const candidate = iconIndexByName.get(normalized.slice(5));
+    if (candidate && candidate.c === 'Flags') return candidate;
+  }
+  return null;
 }
 
 const SEARCH_SYNONYMS = {
@@ -208,12 +215,18 @@ export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
     return a.item.n.localeCompare(b.item.n);
   });
 
-  const icons = scored.slice(0, safeLimit).map(({ item }) => ({
-    name: item.n,
-    label: formatIconLabel(item.n),
-    category: item.c,
-    styles: ['outline', 'filled'],
-  }));
+  const icons = scored.slice(0, safeLimit).map(({ item }) => {
+    const out = {
+      name: item.n,
+      label: formatIconLabel(item.n),
+      category: item.c,
+      styles: ['outline', 'filled'],
+    };
+    if (Array.isArray(item.cp) && item.cp.length > 0) {
+      out.hasBrandColor = true;
+    }
+    return out;
+  });
 
   return {
     totalMatches: scored.length,
@@ -222,8 +235,12 @@ export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
   };
 }
 
-export function resolveFreeIconGeometry(icon, { style = 'outline', strokeWidth = 1.75 } = {}) {
+export function resolveFreeIconGeometry(
+  icon,
+  { style = 'outline', strokeWidth = 1.5, brandColorMode = 'mono' } = {}
+) {
   const safeStyle = style === 'filled' ? 'filled' : 'outline';
+  const safeBrandMode = brandColorMode === 'color' ? 'color' : 'mono';
   const viewBoxSize = Number(icon.v) > 0 ? Number(icon.v) : 24;
   const isFillNativeBase = icon.m === 'f' || icon.s === 'brand';
   const swBase = clampStrokeWidth(strokeWidth);
@@ -231,12 +248,21 @@ export function resolveFreeIconGeometry(icon, { style = 'outline', strokeWidth =
   const scaledSw = Number(Math.max(0.5, swBase * swScale).toFixed(2));
 
   if (icon.s === 'brand') {
+    if (safeBrandMode === 'color' && Array.isArray(icon.cp) && icon.cp.length > 0) {
+      return {
+        viewBoxSize,
+        nodes: icon.cp,
+        paintMode: 'fill',
+        strokeWidth: 0,
+        isBrandColor: true,
+      };
+    }
     return {
       viewBoxSize,
       nodes: icon.f ?? icon.p,
       paintMode: 'fill',
       strokeWidth: 0,
-      fallbackPrimaryFillOpacity: 0,
+      isBrandColor: false,
     };
   }
 
@@ -246,28 +272,12 @@ export function resolveFreeIconGeometry(icon, { style = 'outline', strokeWidth =
       nodes: safeStyle === 'filled' ? (icon.f ?? icon.p) : icon.p,
       paintMode: 'fill',
       strokeWidth: 0,
-      fallbackPrimaryFillOpacity: 0,
+      isBrandColor: false,
     };
   }
 
   if (safeStyle === 'filled') {
-    if (Array.isArray(icon.f) && icon.f.length > 0) {
-      const strokeBased = hasExplicitStrokeNode(icon.f);
-      return {
-        viewBoxSize,
-        nodes: icon.f,
-        paintMode: strokeBased ? 'stroke' : 'fill',
-        strokeWidth: strokeBased ? scaledSw : 0,
-        fallbackPrimaryFillOpacity: 0,
-      };
-    }
-    return {
-      viewBoxSize,
-      nodes: icon.p,
-      paintMode: 'stroke',
-      strokeWidth: scaledSw,
-      fallbackPrimaryFillOpacity: 0.22,
-    };
+    return compileSolidStyle(icon, swBase);
   }
 
   return {
@@ -275,12 +285,11 @@ export function resolveFreeIconGeometry(icon, { style = 'outline', strokeWidth =
     nodes: icon.p,
     paintMode: 'stroke',
     strokeWidth: scaledSw,
-    fallbackPrimaryFillOpacity: 0,
+    isBrandColor: false,
   };
 }
 
 const ALLOWED_TAGS = new Set(['path', 'circle', 'rect', 'line', 'polygon', 'polyline', 'ellipse']);
-const FILLABLE_TAGS = new Set(['path', 'circle', 'rect', 'polygon', 'ellipse']);
 
 function toCamelAttr(name) {
   return name.replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
@@ -294,28 +303,26 @@ function escapeStringLiteral(value) {
   return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
-function renderDioxusChildren(resolved, color, indent = '            ') {
-  return resolved.nodes
-    .filter(([tag]) => ALLOWED_TAGS.has(tag))
-    .map(([tag, rawAttrs], idx) => {
-      const attrs = { ...rawAttrs };
-      const hasOwnFill = typeof attrs.fill === 'string';
-      if (
-        resolved.paintMode === 'stroke' &&
-        resolved.fallbackPrimaryFillOpacity > 0 &&
-        idx === 0 &&
-        FILLABLE_TAGS.has(tag) &&
-        !hasOwnFill
-      ) {
-        attrs.fill = color;
-        attrs['fill-opacity'] = resolved.fallbackPrimaryFillOpacity;
-      }
-      const attrParts = Object.entries(attrs).map(
-        ([k, v]) => `${toSnakeAttr(k)}: "${escapeStringLiteral(v)}"`
-      );
-      return `${indent}${tag} { ${attrParts.join(', ')} }`;
-    })
-    .join('\n');
+function toSafeId(slug, fallback = 'icon') {
+  const clean = String(slug || '').replace(/[^a-z0-9]/gi, '');
+  return clean || fallback;
+}
+
+function hasSolidMaskLayout(resolved) {
+  return Boolean(
+    (resolved.solidMaskFillCutouts && resolved.solidMaskFillCutouts.length > 0) ||
+      (resolved.solidMaskCutoutNodes && resolved.solidMaskCutoutNodes.length > 0) ||
+      (resolved.solidExteriorNodes && resolved.solidExteriorNodes.length > 0)
+  );
+}
+
+function stripPaintAttrs(attrs) {
+  const out = {};
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'fill' || k === 'stroke' || k === 'stroke-width') continue;
+    out[k] = v;
+  }
+  return out;
 }
 
 function serializeAttrs(attrs, { jsx = false } = {}) {
@@ -330,57 +337,183 @@ function serializeAttrs(attrs, { jsx = false } = {}) {
     .join(' ');
 }
 
-function renderChildNodes(resolved, color, { jsx = false, indent = '  ' } = {}) {
-  return resolved.nodes
+function renderChildNodes(nodes, { jsx = false, indent = '  ', stripPaint = false } = {}) {
+  return nodes
     .filter(([tag]) => ALLOWED_TAGS.has(tag))
-    .map(([tag, rawAttrs], idx) => {
-      const attrs = { ...rawAttrs };
-      const hasOwnFill = typeof attrs.fill === 'string';
-      if (
-        resolved.paintMode === 'stroke' &&
-        resolved.fallbackPrimaryFillOpacity > 0 &&
-        idx === 0 &&
-        FILLABLE_TAGS.has(tag) &&
-        !hasOwnFill
-      ) {
-        attrs.fill = color;
-        attrs['fill-opacity'] = resolved.fallbackPrimaryFillOpacity;
-      }
+    .map(([tag, rawAttrs]) => {
+      const attrs = stripPaint ? stripPaintAttrs(rawAttrs) : { ...rawAttrs };
       const attrStr = serializeAttrs(attrs, { jsx });
       return `${indent}<${tag}${attrStr ? ` ${attrStr}` : ''} />`;
     })
     .join('\n');
 }
 
+function renderDioxusNodes(nodes, indent = '            ', { stripPaint = false } = {}) {
+  return nodes
+    .filter(([tag]) => ALLOWED_TAGS.has(tag))
+    .map(([tag, rawAttrs]) => {
+      const attrs = stripPaint ? stripPaintAttrs(rawAttrs) : { ...rawAttrs };
+      const attrParts = Object.entries(attrs).map(
+        ([k, v]) => `${toSnakeAttr(k)}: "${escapeStringLiteral(v)}"`
+      );
+      return `${indent}${tag} { ${attrParts.join(', ')} }`;
+    })
+    .join('\n');
+}
+
+function buildMaskPartsData(resolved) {
+  const hasFillCutout = Boolean(resolved.solidMaskFillCutouts?.length);
+  const hasRestoreFill = Boolean(resolved.solidMaskRestoreFills?.length);
+  const hasStrokeCutout = Boolean(resolved.solidMaskCutoutNodes?.length);
+  const hasCutout = hasFillCutout || hasStrokeCutout;
+  const maskSw = resolved.solidMaskStrokeWidth ?? 1.75;
+  return { hasFillCutout, hasRestoreFill, hasStrokeCutout, hasCutout, maskSw };
+}
+
+function renderSvgSolidMaskContent(resolved, colorAttr, maskId, { indent = '  ', jsx = false } = {}) {
+  const { hasFillCutout, hasRestoreFill, hasStrokeCutout, hasCutout, maskSw } =
+    buildMaskPartsData(resolved);
+  const vbSize = resolved.viewBoxSize;
+  let defs = '';
+
+  if (hasCutout) {
+    const maskParts = [];
+    if (hasFillCutout) {
+      const c = renderChildNodes(resolved.solidMaskFillCutouts, {
+        jsx,
+        indent: `${indent}      `,
+        stripPaint: true,
+      });
+      maskParts.push(`${indent}    <g fill="black" stroke="none">\n${c}\n${indent}    </g>`);
+    }
+    if (hasRestoreFill) {
+      const c = renderChildNodes(resolved.solidMaskRestoreFills, {
+        jsx,
+        indent: `${indent}      `,
+        stripPaint: true,
+      });
+      maskParts.push(`${indent}    <g fill="white" stroke="none">\n${c}\n${indent}    </g>`);
+    }
+    if (hasStrokeCutout) {
+      const c = renderChildNodes(resolved.solidMaskCutoutNodes, {
+        jsx,
+        indent: `${indent}      `,
+        stripPaint: true,
+      });
+      const strokeProps = jsx
+        ? `strokeWidth={${maskSw}} strokeLinecap="round" strokeLinejoin="round"`
+        : `stroke-width="${maskSw}" stroke-linecap="round" stroke-linejoin="round"`;
+      maskParts.push(`${indent}    <g fill="none" stroke="black" ${strokeProps}>\n${c}\n${indent}    </g>`);
+    }
+    defs = `${indent}<defs>\n${indent}  <mask id="${maskId}">\n${indent}    <rect width="${vbSize}" height="${vbSize}" fill="white" />\n${maskParts.join('\n')}\n${indent}  </mask>\n${indent}</defs>`;
+  }
+
+  const bodyChildren = renderChildNodes(resolved.nodes, {
+    jsx,
+    indent: `${indent}  `,
+  });
+  const bodyGroup = `${indent}<g fill=${colorAttr}${hasCutout ? ` mask="url(#${maskId})"` : ''}>\n${bodyChildren}\n${indent}</g>`;
+
+  let extGroup = '';
+  if (resolved.solidExteriorNodes && resolved.solidExteriorNodes.length > 0) {
+    const extChildren = renderChildNodes(resolved.solidExteriorNodes, {
+      jsx,
+      indent: `${indent}  `,
+      stripPaint: true,
+    });
+    const extSw = resolved.strokeWidth || 2;
+    const extStrokeProps = jsx
+      ? `strokeWidth={${extSw}} strokeLinecap="round" strokeLinejoin="round"`
+      : `stroke-width="${extSw}" stroke-linecap="round" stroke-linejoin="round"`;
+    extGroup = `${indent}<g fill="none" stroke=${colorAttr} ${extStrokeProps}>\n${extChildren}\n${indent}</g>`;
+  }
+
+  return { defs, bodyGroup, extGroup };
+}
+
+export function renderResolvedIconLayer(
+  resolved,
+  color,
+  { transform = '', indent = '  ', maskId = 'lc-cut-icon' } = {}
+) {
+  const safeColor = sanitizeColor(color);
+  const transformAttr = transform ? ` transform="${escapeXmlAttr(transform)}"` : '';
+
+  if (hasSolidMaskLayout(resolved)) {
+    const { defs, bodyGroup, extGroup } = renderSvgSolidMaskContent(
+      resolved,
+      `"${escapeXmlAttr(safeColor)}"`,
+      maskId,
+      { indent: `${indent}  `, jsx: false }
+    );
+    const inner = [bodyGroup, extGroup].filter(Boolean).join('\n');
+    return {
+      defs,
+      group: `${indent}<g${transformAttr}>\n${inner}\n${indent}</g>`,
+    };
+  }
+
+  const children = renderChildNodes(resolved.nodes, { jsx: false, indent: `${indent}  ` });
+  if (resolved.isBrandColor) {
+    return {
+      defs: '',
+      group: `${indent}<g${transformAttr}>\n${children}\n${indent}</g>`,
+    };
+  }
+  if (resolved.paintMode === 'fill') {
+    return {
+      defs: '',
+      group: `${indent}<g${transformAttr} fill="${escapeXmlAttr(safeColor)}">\n${children}\n${indent}</g>`,
+    };
+  }
+  return {
+    defs: '',
+    group: `${indent}<g${transformAttr} fill="none" stroke="${escapeXmlAttr(safeColor)}" stroke-width="${resolved.strokeWidth}" stroke-linecap="round" stroke-linejoin="round">\n${children}\n${indent}</g>`,
+  };
+}
+
 export function renderResolvedIconGroup(
   resolved,
   color,
-  { transform = '', indent = '  ' } = {}
+  { transform = '', indent = '  ', maskId = 'lc-cut-icon' } = {}
 ) {
-  const safeColor = sanitizeColor(color);
-  const children = renderChildNodes(resolved, safeColor, { jsx: false, indent: `${indent}  ` });
-  const transformAttr = transform ? ` transform="${escapeXmlAttr(transform)}"` : '';
-  if (resolved.paintMode === 'fill') {
-    return `${indent}<g${transformAttr} fill="${escapeXmlAttr(safeColor)}">\n${children}\n${indent}</g>`;
-  }
-  return `${indent}<g${transformAttr} fill="none" stroke="${escapeXmlAttr(safeColor)}" stroke-width="${resolved.strokeWidth}" stroke-linecap="round" stroke-linejoin="round">\n${children}\n${indent}</g>`;
+  const { defs, group } = renderResolvedIconLayer(resolved, color, { transform, indent, maskId });
+  return defs ? `${defs}\n${group}` : group;
 }
 
 export function renderIconSvg(
   icon,
-  { style = 'outline', size = 24, strokeWidth = 1.75, color = 'currentColor' } = {}
+  { style = 'outline', size = 24, strokeWidth = 1.5, color = 'currentColor', brandColorMode = 'mono' } = {}
 ) {
-  const resolved = resolveFreeIconGeometry(icon, { style, strokeWidth });
+  const resolved = resolveFreeIconGeometry(icon, { style, strokeWidth, brandColorMode });
   const safeSize = clampSize(size);
   const safeColor = sanitizeColor(color);
+  const escapedColor = escapeXmlAttr(safeColor);
   const vb = `0 0 ${resolved.viewBoxSize} ${resolved.viewBoxSize}`;
-  const children = renderChildNodes(resolved, safeColor, { jsx: false, indent: '  ' });
 
-  if (resolved.paintMode === 'fill') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="${vb}" fill="${escapeXmlAttr(safeColor)}" aria-hidden="true">\n${children}\n</svg>`;
+  if (hasSolidMaskLayout(resolved)) {
+    const maskId = `lc-cut-${toSafeId(icon.n)}`;
+    const { defs, bodyGroup, extGroup } = renderSvgSolidMaskContent(
+      resolved,
+      `"${escapedColor}"`,
+      maskId,
+      { indent: '  ', jsx: false }
+    );
+    const sections = [defs, bodyGroup, extGroup].filter(Boolean).join('\n');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="${vb}" fill="none" aria-hidden="true">\n${sections}\n</svg>`;
   }
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="${vb}" fill="none" stroke="${escapeXmlAttr(safeColor)}" stroke-width="${resolved.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">\n${children}\n</svg>`;
+  const children = renderChildNodes(resolved.nodes, { jsx: false, indent: '  ' });
+
+  if (resolved.isBrandColor) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="${vb}" fill="none" aria-hidden="true">\n${children}\n</svg>`;
+  }
+
+  if (resolved.paintMode === 'fill') {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="${vb}" fill="${escapedColor}" aria-hidden="true">\n${children}\n</svg>`;
+  }
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${safeSize}" height="${safeSize}" viewBox="${vb}" fill="none" stroke="${escapedColor}" stroke-width="${resolved.strokeWidth}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">\n${children}\n</svg>`;
 }
 
 export function renderIconComponent(
@@ -389,23 +522,82 @@ export function renderIconComponent(
     format = 'react',
     style = 'outline',
     size = 24,
-    strokeWidth = 1.75,
+    strokeWidth = 1.5,
     color = 'currentColor',
+    brandColorMode = 'mono',
   } = {}
 ) {
   const safeFormat = typeof format === 'string' ? format.trim().toLowerCase() : 'react';
   if (safeFormat === 'svg' || safeFormat === 'html') {
-    return renderIconSvg(icon, { style, size, strokeWidth, color });
+    return renderIconSvg(icon, { style, size, strokeWidth, color, brandColorMode });
   }
 
-  const resolved = resolveFreeIconGeometry(icon, { style, strokeWidth });
+  const resolved = resolveFreeIconGeometry(icon, { style, strokeWidth, brandColorMode });
   const safeSize = clampSize(size);
   const safeColor = sanitizeColor(color);
   const vb = `0 0 ${resolved.viewBoxSize} ${resolved.viewBoxSize}`;
   const compName = toPascalComponentName(icon.n);
+  const maskLayout = hasSolidMaskLayout(resolved);
 
   if (safeFormat === 'react') {
-    const jsxChildren = renderChildNodes(resolved, safeColor, { jsx: true, indent: '      ' });
+    if (maskLayout) {
+      const maskId = `lcCut${compName}`;
+      const { defs, bodyGroup, extGroup } = renderSvgSolidMaskContent(resolved, '{color}', maskId, {
+        indent: '      ',
+        jsx: true,
+      });
+      const sections = [defs, bodyGroup, extGroup].filter(Boolean).join('\n');
+      return `import React from 'react';
+
+export interface ${compName}Props extends React.SVGProps<SVGSVGElement> {
+  size?: number | string;
+  color?: string;
+}
+
+export function ${compName}({ size = ${safeSize}, color = '${safeColor}', ...props }: ${compName}Props) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="${vb}"
+      fill="none"
+      aria-hidden="true"
+      {...props}
+    >
+${sections}
+    </svg>
+  );
+}
+`;
+    }
+
+    const jsxChildren = renderChildNodes(resolved.nodes, { jsx: true, indent: '      ' });
+    if (resolved.isBrandColor) {
+      return `import React from 'react';
+
+export interface ${compName}Props extends React.SVGProps<SVGSVGElement> {
+  size?: number | string;
+}
+
+export function ${compName}({ size = ${safeSize}, ...props }: ${compName}Props) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="${vb}"
+      fill="none"
+      aria-hidden="true"
+      {...props}
+    >
+${jsxChildren}
+    </svg>
+  );
+}
+`;
+    }
+
     if (resolved.paintMode === 'fill') {
       return `import React from 'react';
 
@@ -462,7 +654,7 @@ ${jsxChildren}
 `;
   }
 
-  const svg = renderIconSvg(icon, { style, size: safeSize, strokeWidth, color: safeColor });
+  const svg = renderIconSvg(icon, { style, size: safeSize, strokeWidth, color: safeColor, brandColorMode });
 
   if (safeFormat === 'vue') {
     const indented = svg
@@ -477,7 +669,60 @@ ${jsxChildren}
   }
 
   if (safeFormat === 'rust-leptos') {
-    const leptosChildren = renderChildNodes(resolved, safeColor, { jsx: false, indent: '            ' });
+    if (maskLayout) {
+      const maskId = `lc-cut-${toSafeId(icon.n)}`;
+      const { defs, bodyGroup, extGroup } = renderSvgSolidMaskContent(resolved, 'color', maskId, {
+        indent: '            ',
+        jsx: false,
+      });
+      const sections = [defs, bodyGroup, extGroup].filter(Boolean).join('\n');
+      return `use leptos::prelude::*;
+
+#[component]
+pub fn ${compName}(
+    #[prop(default = ${safeSize})] size: u32,
+    #[prop(default = "${escapeStringLiteral(safeColor)}".to_string())] color: String,
+) -> impl IntoView {
+    view! {
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width=size
+            height=size
+            viewBox="${vb}"
+            fill="none"
+            aria-hidden="true"
+        >
+${sections}
+        </svg>
+    }
+}
+`;
+    }
+
+    const leptosChildren = renderChildNodes(resolved.nodes, { jsx: false, indent: '            ' });
+    if (resolved.isBrandColor) {
+      return `use leptos::prelude::*;
+
+#[component]
+pub fn ${compName}(
+    #[prop(default = ${safeSize})] size: u32,
+) -> impl IntoView {
+    view! {
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width=size
+            height=size
+            viewBox="${vb}"
+            fill="none"
+            aria-hidden="true"
+        >
+${leptosChildren}
+        </svg>
+    }
+}
+`;
+    }
+
     const paintAttrs =
       resolved.paintMode === 'fill'
         ? `fill=color\n            aria-hidden="true"`
@@ -509,7 +754,81 @@ ${leptosChildren}
   }
 
   if (safeFormat === 'rust-dioxus') {
-    const dioxusChildren = renderDioxusChildren(resolved, safeColor);
+    if (maskLayout) {
+      const maskId = `lc-cut-${toSafeId(icon.n)}`;
+      const { hasFillCutout, hasRestoreFill, hasStrokeCutout, hasCutout, maskSw } =
+        buildMaskPartsData(resolved);
+      const vbSize = resolved.viewBoxSize;
+      const maskGroups = [];
+      if (hasFillCutout) {
+        maskGroups.push(
+          `                    g { fill: "black", stroke: "none",\n${renderDioxusNodes(resolved.solidMaskFillCutouts, '                        ', { stripPaint: true })}\n                    }`
+        );
+      }
+      if (hasRestoreFill) {
+        maskGroups.push(
+          `                    g { fill: "white", stroke: "none",\n${renderDioxusNodes(resolved.solidMaskRestoreFills, '                        ', { stripPaint: true })}\n                    }`
+        );
+      }
+      if (hasStrokeCutout) {
+        maskGroups.push(
+          `                    g { fill: "none", stroke: "black", stroke_width: "${maskSw}", stroke_linecap: "round", stroke_linejoin: "round",\n${renderDioxusNodes(resolved.solidMaskCutoutNodes, '                        ', { stripPaint: true })}\n                    }`
+        );
+      }
+      const defsBlock = hasCutout
+        ? `            defs {\n                mask { id: "${maskId}",\n                    rect { width: "${vbSize}", height: "${vbSize}", fill: "white" }\n${maskGroups.join('\n')}\n                }\n            }\n`
+        : '';
+      const bodyMaskProp = hasCutout ? `, mask: "url(#${maskId})"` : '';
+      const bodyBlock = `            g { fill: "{color}"${bodyMaskProp},\n${renderDioxusNodes(resolved.nodes, '                ')}\n            }`;
+      const extBlock =
+        resolved.solidExteriorNodes && resolved.solidExteriorNodes.length > 0
+          ? `\n            g { fill: "none", stroke: "{color}", stroke_width: "${resolved.strokeWidth || 2}", stroke_linecap: "round", stroke_linejoin: "round",\n${renderDioxusNodes(resolved.solidExteriorNodes, '                ', { stripPaint: true })}\n            }`
+          : '';
+      return `use dioxus::prelude::*;
+
+#[component]
+pub fn ${compName}(
+    #[props(default = ${safeSize})] size: u32,
+    #[props(default = "${escapeStringLiteral(safeColor)}".to_string())] color: String,
+) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            width: "{size}",
+            height: "{size}",
+            view_box: "${vb}",
+            fill: "none",
+            aria_hidden: "true",
+${defsBlock}${bodyBlock}${extBlock}
+        }
+    }
+}
+`;
+    }
+
+    const dioxusChildren = renderDioxusNodes(resolved.nodes);
+    if (resolved.isBrandColor) {
+      return `use dioxus::prelude::*;
+
+#[component]
+pub fn ${compName}(
+    #[props(default = ${safeSize})] size: u32,
+) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            width: "{size}",
+            height: "{size}",
+            view_box: "${vb}",
+            fill: "none",
+            aria_hidden: "true",
+${dioxusChildren}
+        }
+    }
+}
+`;
+    }
+
     const svgAttrs =
       resolved.paintMode === 'fill'
         ? `fill: "{color}"`
@@ -541,7 +860,39 @@ ${dioxusChildren}
   }
 
   if (safeFormat === 'go-templ') {
-    const templChildren = renderChildNodes(resolved, safeColor, { jsx: false, indent: '\t\t' });
+    if (maskLayout) {
+      const maskId = `lc-cut-${toSafeId(icon.n)}`;
+      const { defs, bodyGroup, extGroup } = renderSvgSolidMaskContent(resolved, '{ color }', maskId, {
+        indent: '\t\t',
+        jsx: false,
+      });
+      const sections = [defs, bodyGroup, extGroup].filter(Boolean).join('\n');
+      return `package icons
+
+import "strconv"
+
+templ ${compName}(size int, color string) {
+\t<svg xmlns="http://www.w3.org/2000/svg" width={ strconv.Itoa(size) } height={ strconv.Itoa(size) } viewBox="${vb}" fill="none" aria-hidden="true">
+${sections}
+\t</svg>
+}
+`;
+    }
+
+    const templChildren = renderChildNodes(resolved.nodes, { jsx: false, indent: '\t\t' });
+    if (resolved.isBrandColor) {
+      return `package icons
+
+import "strconv"
+
+templ ${compName}(size int) {
+\t<svg xmlns="http://www.w3.org/2000/svg" width={ strconv.Itoa(size) } height={ strconv.Itoa(size) } viewBox="${vb}" fill="none" aria-hidden="true">
+${templChildren}
+\t</svg>
+}
+`;
+    }
+
     const paintAttrs =
       resolved.paintMode === 'fill'
         ? `fill={ color }`
@@ -559,15 +910,14 @@ ${templChildren}
   }
 
   if (safeFormat === 'flutter') {
-    const templateSvg = svg
+    const sentinel = '__LINECUT_COLOR__';
+    const rawSvg = resolved.isBrandColor
+      ? svg
+      : renderIconSvg(icon, { style, size: safeSize, strokeWidth, color: sentinel, brandColorMode });
+    const templateSvg = rawSvg
       .replace(`width="${safeSize}"`, 'width="$size"')
       .replace(`height="${safeSize}"`, 'height="$size"')
-      .replace(
-        resolved.paintMode === 'fill'
-          ? `fill="${escapeXmlAttr(safeColor)}"`
-          : `stroke="${escapeXmlAttr(safeColor)}"`,
-        resolved.paintMode === 'fill' ? 'fill="$colorHex"' : 'stroke="$colorHex"'
-      );
+      .replaceAll(sentinel, '$colorHex');
     return `import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -607,8 +957,36 @@ ${svg}
   }
 
   if (safeFormat === 'python') {
+    if (maskLayout) {
+      const maskId = `lc-cut-${toSafeId(icon.n)}`;
+      const { defs, bodyGroup, extGroup } = renderSvgSolidMaskContent(
+        resolved,
+        '"{safe_color}"',
+        maskId,
+        { indent: '        ', jsx: false }
+      );
+      const sections = [defs, bodyGroup, extGroup].filter(Boolean).join('\n');
+      return `from html import escape
+
+
+def ${toSnakeName(icon.n)}_svg(size: int = ${safeSize}, color: str = "${escapeStringLiteral(safeColor)}") -> str:
+    safe_color = escape(color, quote=True)
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="${vb}" fill="none" aria-hidden="true">
+${sections}
+    </svg>"""
+`;
+    }
+
     const fnName = `${toSnakeName(icon.n)}_svg`;
-    const children = renderChildNodes(resolved, '{safe_color}', { jsx: false, indent: '        ' });
+    const children = renderChildNodes(resolved.nodes, { jsx: false, indent: '        ' });
+    if (resolved.isBrandColor) {
+      return `def ${fnName}(size: int = ${safeSize}) -> str:
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="${vb}" fill="none" aria-hidden="true">
+${children}
+    </svg>"""
+`;
+    }
+
     const svgHeader =
       resolved.paintMode === 'fill'
         ? `<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="${vb}" fill="{safe_color}" aria-hidden="true">`

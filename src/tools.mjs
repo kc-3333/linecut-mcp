@@ -64,13 +64,19 @@ const RAW_TOOLS = [
           type: 'number',
           minimum: 0.5,
           maximum: 4,
-          default: 1.75,
-          description: 'Stroke weight for outline icons.',
+          default: 1.5,
+          description: 'Stroke weight for outline icons (default 1.5).',
         },
         color: {
           type: 'string',
           default: 'currentColor',
           description: 'CSS color or hex value (default "currentColor").',
+        },
+        brandColorMode: {
+          type: 'string',
+          enum: ['mono', 'color'],
+          default: 'mono',
+          description: 'Brand icon palette mode: monochrome "mono" (default) or official flat "color" when available.',
         },
       },
       additionalProperties: false,
@@ -109,11 +115,17 @@ const RAW_TOOLS = [
           type: 'number',
           minimum: 0.5,
           maximum: 4,
-          default: 1.75,
+          default: 1.5,
         },
         color: {
           type: 'string',
           default: 'currentColor',
+        },
+        brandColorMode: {
+          type: 'string',
+          enum: ['mono', 'color'],
+          default: 'mono',
+          description: 'Brand icon palette mode: monochrome "mono" (default) or official flat "color" when available.',
         },
       },
       additionalProperties: false,
@@ -181,7 +193,7 @@ const RAW_TOOLS = [
           type: 'number',
           minimum: 0.5,
           maximum: 4,
-          default: 1.75,
+          default: 1.5,
         },
       },
       additionalProperties: false,
@@ -242,6 +254,7 @@ export function executeTool(name, rawArgs = {}) {
       size: args.size,
       strokeWidth: args.strokeWidth,
       color: args.color,
+      brandColorMode: args.brandColorMode,
     });
     return {
       ok: true,
@@ -249,6 +262,7 @@ export function executeTool(name, rawArgs = {}) {
         name: icon.n,
         category: icon.c,
         style: args.style === 'filled' ? 'filled' : 'outline',
+        brandColorMode: args.brandColorMode === 'color' ? 'color' : 'mono',
         svg,
         editInStudioUrl: 'https://linecut.dev/?view=icons',
       },
@@ -271,6 +285,7 @@ export function executeTool(name, rawArgs = {}) {
       size: args.size,
       strokeWidth: args.strokeWidth,
       color: args.color,
+      brandColorMode: args.brandColorMode,
     });
     return {
       ok: true,

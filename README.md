@@ -91,12 +91,14 @@ Or run straight from GitHub (`github:kc-3333/linecut-mcp`) or a local clone with
 }
 ```
 
-### Exposed MCP Tools
+### Exposed MCP Tools & Prompts
 - `search_icons(query, category?, limit?)`: Search Free icons by keyword, brand, UI concept, or category (also indicates `hasBrandColor` when an official color alternate exists).
 - `get_icon_svg(name, style?, size?, strokeWidth?, color?, brandColorMode?)`: Return a clean standalone `<svg>` (`outline` or `filled` with `<mask>` cutouts, `mono` or official `color` for brands).
 - `get_icon_component(name, format?, style?, size?, strokeWidth?, color?, brandColorMode?)`: Generate ready-to-paste code for `react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, or `svg`.
+- `batch_get_icons(names, format?, style?, size?, strokeWidth?, color?, brandColorMode?)`: Generate up to 25 owned icon components in a single call with filenames and missing-slug reporting.
 - `list_categories()`: List all available Free icon categories.
 - `compose_logo(primaryIcon, secondaryIcon?, brandName?, layout?, style?, fgColor?, bgColor?, accentColor?, size?, strokeWidth?)`: Compose 1 or 2 Free icons into a clean SVG logo (`mark`, `lockup`, `badge`, `container`, `knockout`) with a 16px legibility check and a live `linecut.dev` Proof Sheet link (`?src=mcp`).
+- **Native MCP Prompts (`prompts/list`, `prompts/get`):** `upgrade_project_icons`, `replace_emojis_with_icons`, `ui_state_pair`, `brand_my_app`, `scaffold_icon_set`.
 
 ---
 
@@ -119,6 +121,12 @@ npx -y linecut-mcp svg github --brand-color-mode color --size 24
 npx -y linecut-mcp component github --format react --out ./src/components/GithubIcon.tsx
 npx -y linecut-mcp component crown --format rust-leptos --out ./src/icons/crown.rs
 npx -y linecut-mcp component shield --format go-templ --out ./icons/shield.templ
+
+# Batch-generate owned components + index.ts barrel in one command
+npx -y linecut-mcp add home search bell settings --format react --out ./src/components/icons
+
+# Print a ready-to-paste AI workflow prompt
+npx -y linecut-mcp prompts upgrade_project_icons
 
 # Compose a brand logo SVG with 16px legibility score and Proof Sheet link
 npx -y linecut-mcp compose droplet --secondary sparkles --brand Tidewell --layout lockup --out ./logo.svg

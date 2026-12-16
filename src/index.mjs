@@ -10,7 +10,13 @@ export {
   SUPPORTED_COMPONENT_FORMATS,
   toPascalComponentName,
 } from './catalog.mjs';
-export { executeTool, MCP_TOOL_DEFINITIONS, OPENAI_TOOL_SCHEMAS } from './tools.mjs';
+export {
+  buildComponentFilename,
+  executeTool,
+  MCP_TOOL_DEFINITIONS,
+  OPENAI_TOOL_SCHEMAS,
+} from './tools.mjs';
+export { getPrompt, MCP_PROMPT_DEFINITIONS } from './prompts.mjs';
 export {
   assessLegibility16px,
   buildProofSheetUrl,

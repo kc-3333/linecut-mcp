@@ -12,8 +12,17 @@ Call these MCP tools directly:
 1. `search_icons({ query, category?, limit? })` to find exact icon slugs.
 2. `get_icon_svg({ name, style?, size?, strokeWidth?, color?, brandColorMode? })` for standalone `<svg>` (`outline` at `1.5px` default or `filled` with `<mask>` cutouts; `mono` or `color` for brands).
 3. `get_icon_component({ name, format: "react" | "vue" | "svelte" | "rust-leptos" | "rust-dioxus" | "go-templ" | "flutter" | "swift" | "python" | "html" | "svg", style?, size?, strokeWidth?, color?, brandColorMode? })` for framework or language components.
-4. `list_categories()` to browse available icon categories.
-5. `compose_logo({ primaryIcon, secondaryIcon?, brandName?, layout?, style?, fgColor?, bgColor?, accentColor?, size?, strokeWidth? })` to fuse 1 or 2 Free icons into a clean SVG logo with a 16px legibility check and live Proof Sheet URL (`?src=mcp`).
+4. `batch_get_icons({ names, format?, style?, size?, strokeWidth?, color?, brandColorMode? })` to generate up to 25 owned components at once.
+5. `list_categories()` to browse available icon categories.
+6. `compose_logo({ primaryIcon, secondaryIcon?, brandName?, layout?, style?, fgColor?, bgColor?, accentColor?, size?, strokeWidth? })` to fuse 1 or 2 Free icons into a clean SVG logo with a 16px legibility check and live Proof Sheet URL (`?src=mcp`).
+
+## 1B. Native MCP Workflow Prompts
+Available via `prompts/list` + `prompts/get` (or `node ./bin/cli.mjs prompts`):
+- `upgrade_project_icons`: Standardize existing UI icons across a repo into one Linecut style.
+- `replace_emojis_with_icons`: Replace raw UI emojis with `currentColor` Linecut vectors.
+- `ui_state_pair`: Pair inactive `outline` and active `filled` icons across navs and tabs.
+- `brand_my_app`: 3-question brand sprint generating `<Logo />`, `favicon.svg`, and a Proof Sheet URL.
+- `scaffold_icon_set`: Generate a domain starter pack (`saas`, `landing`, `mobile`, `ecommerce`, `docs`) in one pass.
 
 ## 2. CLI & Function-Calling Bots
 - **Tool Calling:** Pass `OPENAI_TOOL_SCHEMAS` (or output of `node ./bin/cli.mjs schema`) as `tools` and execute locally via `executeTool(name, args)`.
@@ -21,6 +30,8 @@ Call these MCP tools directly:
   - `node ./bin/cli.mjs search "<keyword>" --json`
   - `node ./bin/cli.mjs svg "<slug>" --size 24 --out ./path/to/icon.svg`
   - `node ./bin/cli.mjs component "<slug>" --format react --out ./path/to/Icon.tsx`
+  - `node ./bin/cli.mjs add home search bell --format react --out ./src/components/icons`
+  - `node ./bin/cli.mjs prompts upgrade_project_icons`
   - `node ./bin/cli.mjs compose "<slug>" --brand "Acme" --layout lockup --json`
 
 ## 3. Rules

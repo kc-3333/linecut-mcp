@@ -5,8 +5,45 @@ import {
   renderIconSvg,
   searchIcons,
   SUPPORTED_COMPONENT_FORMATS,
+  toPascalComponentName,
+  toSnakeName,
 } from './catalog.mjs';
 import { composeLogo, SUPPORTED_LOGO_LAYOUTS } from './fusion.mjs';
+
+export function buildComponentFilename(slug, format = 'react') {
+  const safeSlug = String(slug ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'icon';
+  const fmt = String(format ?? 'react').toLowerCase();
+  const pascal = toPascalComponentName(safeSlug);
+  const snake = toSnakeName(safeSlug);
+
+  switch (fmt) {
+    case 'react':
+      return `${pascal}.tsx`;
+    case 'vue':
+      return `${pascal}.vue`;
+    case 'svelte':
+      return `${pascal}.svelte`;
+    case 'rust-leptos':
+    case 'rust-dioxus':
+      return `${snake}.rs`;
+    case 'go-templ':
+      return `${snake}.templ`;
+    case 'flutter':
+      return `${snake}.dart`;
+    case 'swift':
+      return `${pascal}.swift`;
+    case 'python':
+      return `${snake}.py`;
+    case 'html':
+      return `${safeSlug}.html`;
+    case 'svg':
+    default:
+      return `${safeSlug}.svg`;
+  }
+}
 
 const RAW_TOOLS = [
   {
@@ -93,6 +130,58 @@ const RAW_TOOLS = [
         name: {
           type: 'string',
           description: 'Icon slug from search_icons.',
+        },
+        format: {
+          type: 'string',
+          enum: SUPPORTED_COMPONENT_FORMATS,
+          default: 'react',
+          description: 'Output component or markup format.',
+        },
+        style: {
+          type: 'string',
+          enum: ['outline', 'filled'],
+          default: 'outline',
+        },
+        size: {
+          type: 'integer',
+          minimum: 8,
+          maximum: 512,
+          default: 24,
+        },
+        strokeWidth: {
+          type: 'number',
+          minimum: 0.5,
+          maximum: 4,
+          default: 1.5,
+        },
+        color: {
+          type: 'string',
+          default: 'currentColor',
+        },
+        brandColorMode: {
+          type: 'string',
+          enum: ['mono', 'color'],
+          default: 'mono',
+          description: 'Brand icon palette mode: monochrome "mono" (default) or official flat "color" when available.',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'batch_get_icons',
+    description:
+      'Generate ready-to-paste icon code for up to 25 Free Linecut icons in one batch across React, Vue, Svelte, Rust, Go, Flutter, Swift, Python, HTML, or raw SVG.',
+    parameters: {
+      type: 'object',
+      required: ['names'],
+      properties: {
+        names: {
+          type: 'array',
+          items: { type: 'string' },
+          minItems: 1,
+          maxItems: 25,
+          description: 'Array of 1 to 25 verified icon slugs from search_icons.',
         },
         format: {
           type: 'string',
@@ -298,6 +387,67 @@ export function executeTool(name, rawArgs = {}) {
     };
   }
 
+  if (name === 'batch_get_icons') {
+    const rawNames = Array.isArray(args.names) ? args.names : [];
+    const seen = new Set();
+    const uniqueNames = [];
+    for (const raw of rawNames) {
+      const cleaned = String(raw ?? '').trim().toLowerCase();
+      if (!cleaned || seen.has(cleaned)) continue;
+      seen.add(cleaned);
+      uniqueNames.push(cleaned);
+      if (uniqueNames.length >= 25) break;
+    }
+
+    if (uniqueNames.length === 0) {
+      return {
+        ok: false,
+        error: 'Provide a non-empty "names" array of icon slugs (up to 25 per call).',
+      };
+    }
+
+    const rawFormat = String(args.format ?? 'react').trim().toLowerCase();
+    const format = SUPPORTED_COMPONENT_FORMATS.includes(rawFormat) ? rawFormat : 'react';
+    const style = args.style === 'filled' ? 'filled' : 'outline';
+    const icons = [];
+    const missing = [];
+
+    for (const slug of uniqueNames) {
+      const icon = getIconByName(slug);
+      if (!icon) {
+        missing.push(slug);
+        continue;
+      }
+      const code = renderIconComponent(icon, {
+        format,
+        style,
+        size: args.size,
+        strokeWidth: args.strokeWidth,
+        color: args.color,
+        brandColorMode: args.brandColorMode,
+      });
+      icons.push({
+        name: icon.n,
+        category: icon.c,
+        componentName: toPascalComponentName(icon.n),
+        filename: buildComponentFilename(icon.n, format),
+        code,
+      });
+    }
+
+    return {
+      ok: true,
+      data: {
+        format,
+        style,
+        count: icons.length,
+        icons,
+        missing,
+        fullStudioUrl: 'https://linecut.dev/?view=icons',
+      },
+    };
+  }
+
   if (name === 'compose_logo') {
     return composeLogo({
       primaryIcon: args.primaryIcon,
@@ -315,6 +465,6 @@ export function executeTool(name, rawArgs = {}) {
 
   return {
     ok: false,
-    error: `Unknown tool "${name}". Available tools: search_icons, get_icon_svg, get_icon_component, list_categories, compose_logo.`,
+    error: `Unknown tool "${name}". Available tools: search_icons, get_icon_svg, get_icon_component, batch_get_icons, list_categories, compose_logo.`,
   };
 }

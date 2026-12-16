@@ -472,3 +472,43 @@ test('v9 Solid <mask> compiler renders negative-space cutouts across SVG, React,
   assert.match(solidFlutter, /<mask id="lc-cut-/);
   assert.match(solidFlutter, /fill="\$colorHex"/);
 });
+
+test('getPrompt validates enums and sanitizes unsafe prompt arguments', () => {
+  const crafted = getPrompt('upgrade_project_icons', {
+    style: 'outline; rm -rf /',
+    framework: '$(whoami)',
+    target_dir: '../../etc; pwn',
+  });
+  assert.equal(crafted.ok, true);
+  const txt = crafted.data.messages[0].content.text;
+  assert.match(txt, /uniform outline visual system \(react\)/);
+  assert.match(txt, /`src\/components\/icons`/);
+  assert.equal(txt.includes('rm -rf'), false);
+  assert.equal(txt.includes('$(whoami)'), false);
+  assert.equal(txt.includes('../'), false);
+  assert.equal(txt.includes('/etc'), false);
+
+  const scaffold = getPrompt('scaffold_icon_set', {
+    app_type: 'saas',
+    framework: 'vue',
+    style: 'filled',
+    out_dir: 'src/icons && calc',
+  });
+  assert.equal(scaffold.ok, true);
+  assert.match(scaffold.data.messages[0].content.text, /--out src\/components\/icons/);
+
+  const branded = getPrompt('brand_my_app', {
+    brand_name: 'Acme`id`;',
+    fg_color: '" onclick="alert(1)',
+  });
+  assert.equal(branded.ok, true);
+  assert.match(branded.data.messages[0].content.text, /- Brand name: Acme id/);
+  assert.match(branded.data.messages[0].content.text, /- Primary color: #0A0A0A/);
+});
+
+test('batch_get_icons rejects requests exceeding 25 unique icon names instead of truncating silently', () => {
+  const names = Array.from({ length: 26 }, (_, i) => `icon-${i}`);
+  const res = executeTool('batch_get_icons', { names });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /at most 25/i);
+});

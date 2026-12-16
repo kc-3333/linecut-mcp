@@ -396,13 +396,19 @@ export function executeTool(name, rawArgs = {}) {
       if (!cleaned || seen.has(cleaned)) continue;
       seen.add(cleaned);
       uniqueNames.push(cleaned);
-      if (uniqueNames.length >= 25) break;
     }
 
     if (uniqueNames.length === 0) {
       return {
         ok: false,
         error: 'Provide a non-empty "names" array of icon slugs (up to 25 per call).',
+      };
+    }
+
+    if (uniqueNames.length > 25) {
+      return {
+        ok: false,
+        error: `batch_get_icons accepts at most 25 unique icon names per call (received ${uniqueNames.length}). Split into multiple calls.`,
       };
     }
 

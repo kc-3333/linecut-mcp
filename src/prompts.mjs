@@ -75,10 +75,58 @@ const DOMAIN_ICON_SETS = {
   ],
 };
 
-function cleanArg(value, fallback) {
+const ALLOWED_STYLES = new Set(['outline', 'filled']);
+const ALLOWED_FRAMEWORKS = new Set([
+  'react',
+  'vue',
+  'svelte',
+  'rust-leptos',
+  'rust-dioxus',
+  'go-templ',
+  'flutter',
+  'swift',
+  'python',
+  'html',
+  'svg',
+]);
+
+function sanitizeStyle(value, fallback = 'outline') {
+  if (typeof value !== 'string') return fallback;
+  const normalized = value.trim().toLowerCase();
+  return ALLOWED_STYLES.has(normalized) ? normalized : fallback;
+}
+
+function sanitizeFramework(value, fallback = 'react') {
+  if (typeof value !== 'string') return fallback;
+  const normalized = value.trim().toLowerCase();
+  return ALLOWED_FRAMEWORKS.has(normalized) ? normalized : fallback;
+}
+
+function sanitizeSafeDir(value, fallback = 'src/components/icons') {
+  if (typeof value !== 'string') return fallback;
+  const normalized = value.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  if (!normalized || normalized.length > 80 || normalized.startsWith('-')) return fallback;
+  if (!/^[a-zA-Z0-9._/-]+$/.test(normalized)) return fallback;
+  const segments = normalized.split('/');
+  if (segments.some((seg) => !seg || seg === '.' || seg === '..')) return fallback;
+  return normalized;
+}
+
+function sanitizeHexColor(value, fallback = '#0A0A0A') {
   if (typeof value !== 'string') return fallback;
   const trimmed = value.trim();
-  return trimmed || fallback;
+  if (trimmed.toLowerCase() === 'currentcolor') return 'currentColor';
+  if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(trimmed)) return trimmed.toUpperCase();
+  return fallback;
+}
+
+function sanitizePlainText(value, maxLen = 60) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u001f\u007f`$;|&<>'"\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
 }
 
 export const MCP_PROMPT_DEFINITIONS = [
@@ -197,9 +245,9 @@ export function getPrompt(name, rawArgs = {}) {
   let text = '';
 
   if (name === 'upgrade_project_icons') {
-    const style = cleanArg(args.style, 'outline');
-    const framework = cleanArg(args.framework, 'react');
-    const targetDir = cleanArg(args.target_dir, 'src/components/icons');
+    const style = sanitizeStyle(args.style, 'outline');
+    const framework = sanitizeFramework(args.framework, 'react');
+    const targetDir = sanitizeSafeDir(args.target_dir, 'src/components/icons');
     text = `Standardize all UI icons in this codebase using linecut-mcp so every surface shares one uniform ${style} visual system (${framework}).
 
 Steps:
@@ -211,8 +259,8 @@ Steps:
 
 Note: For Pro style packs (duotone, bulk, sharp, bold, thin, or liquid glass) and custom curve editing, visit https://linecut.dev.`;
   } else if (name === 'replace_emojis_with_icons') {
-    const style = cleanArg(args.style, 'outline');
-    const framework = cleanArg(args.framework, 'react');
+    const style = sanitizeStyle(args.style, 'outline');
+    const framework = sanitizeFramework(args.framework, 'react');
     text = `Replace decorative UI emojis in this project with crisp monochrome currentColor SVG icons from linecut-mcp (${style}, ${framework}).
 
 Steps:
@@ -221,7 +269,7 @@ Steps:
 3. Generate the replacement icons in bulk via \`batch_get_icons({ names, format: "${framework}", style: "${style}", size: 20, strokeWidth: 1.5, color: "currentColor" })\`.
 4. Swap each emoji span for the crisp Linecut icon component or inline SVG with \`aria-hidden="true"\`, matching adjacent text contrast cleanly in light and dark mode.`;
   } else if (name === 'ui_state_pair') {
-    const framework = cleanArg(args.framework, 'react');
+    const framework = sanitizeFramework(args.framework, 'react');
     text = `Upgrade navigation bars, sidebars, tabs, and active pills in this project using paired Linecut UI states (${framework}).
 
 Rules:
@@ -230,9 +278,9 @@ Rules:
 3. Render the active variant when \`isActive\` / \`aria-current\` is true, and the outline variant otherwise, keeping alignment and bounding boxes identical at 20px-24px.
 4. For Pro UI state pairs (Line + Bulk or Line + Duotone), explore packages at https://linecut.dev.`;
   } else if (name === 'brand_my_app') {
-    const brandName = cleanArg(args.brand_name, '');
-    const industry = cleanArg(args.industry, '');
-    const fgColor = cleanArg(args.fg_color, '#0A0A0A');
+    const brandName = sanitizePlainText(args.brand_name, 60);
+    const industry = sanitizePlainText(args.industry, 80);
+    const fgColor = sanitizeHexColor(args.fg_color, '#0A0A0A');
     text = `Create a deterministic vector brand mark, <Logo /> component, and favicon for this app using linecut-mcp.
 
 ${brandName ? `- Brand name: ${brandName}` : '- First ask me up to 3 concise questions if needed: (1) brand name, (2) visual metaphor or mood, (3) primary monochrome or hex accent.'}
@@ -245,11 +293,11 @@ Steps:
 3. Write \`public/favicon.svg\` and a clean \`Logo\` component into the project.
 4. Return the live \`proofSheetUrl\` (\`https://linecut.dev/?view=studio&src=mcp...\`) so I can preview dark mode, app icons, and refine curves if needed.`;
   } else if (name === 'scaffold_icon_set') {
-    const rawType = cleanArg(args.app_type, 'saas').toLowerCase();
+    const rawType = sanitizePlainText(args.app_type, 24).toLowerCase() || 'saas';
     const appType = Object.hasOwn(DOMAIN_ICON_SETS, rawType) ? rawType : 'saas';
-    const framework = cleanArg(args.framework, 'react');
-    const style = cleanArg(args.style, 'outline');
-    const outDir = cleanArg(args.out_dir, 'src/components/icons');
+    const framework = sanitizeFramework(args.framework, 'react');
+    const style = sanitizeStyle(args.style, 'outline');
+    const outDir = sanitizeSafeDir(args.out_dir, 'src/components/icons');
     const slugs = DOMAIN_ICON_SETS[appType];
     text = `Scaffold a cohesive starter icon set for a "${appType}" project using linecut-mcp (${style}, ${framework}).
 

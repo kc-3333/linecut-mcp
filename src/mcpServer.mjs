@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { executeTool, MCP_TOOL_DEFINITIONS } from './tools.mjs';
+import { getPrompt, MCP_PROMPT_DEFINITIONS } from './prompts.mjs';
 
 const PKG_VERSION = JSON.parse(
   fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')
@@ -45,6 +46,7 @@ function handleJsonRpcRequest(req, useFramedOutput) {
           protocolVersion: requestedVersion || SUPPORTED_PROTOCOL_VERSION,
           capabilities: {
             tools: { listChanged: false },
+            prompts: { listChanged: false },
           },
           serverInfo: SERVER_INFO,
         },
@@ -72,6 +74,57 @@ function handleJsonRpcRequest(req, useFramedOutput) {
         useFramedOutput
       );
     }
+    return;
+  }
+
+  if (method === 'prompts/list') {
+    if (hasId) {
+      writeJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id,
+          result: { prompts: MCP_PROMPT_DEFINITIONS },
+        },
+        useFramedOutput
+      );
+    }
+    return;
+  }
+
+  if (method === 'prompts/get') {
+    if (!hasId) return;
+    const promptName = typeof params?.name === 'string' ? params.name.trim() : '';
+    if (!promptName) {
+      writeJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32602, message: 'Prompt name is required.' },
+        },
+        useFramedOutput
+      );
+      return;
+    }
+    const outcome = getPrompt(promptName, params?.arguments ?? {});
+    if (!outcome.ok) {
+      writeJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32602, message: outcome.error },
+        },
+        useFramedOutput
+      );
+      return;
+    }
+    writeJsonRpc(
+      {
+        jsonrpc: '2.0',
+        id,
+        result: outcome.data,
+      },
+      useFramedOutput
+    );
     return;
   }
 

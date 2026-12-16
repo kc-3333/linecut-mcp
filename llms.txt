@@ -8,6 +8,8 @@
 - Search icons: `node ./bin/cli.mjs search <query> --json`
 - Export SVG: `node ./bin/cli.mjs svg <name> --style outline|filled --size 24 --brand-color-mode mono|color`
 - Export Component: `node ./bin/cli.mjs component <name> --format react|vue|svelte|rust-leptos|rust-dioxus|go-templ|flutter|swift|python|html|svg`
+- Batch Add Components: `node ./bin/cli.mjs add <slug1> <slug2> ... --format react --out ./src/components/icons`
+- Workflow Prompts: `node ./bin/cli.mjs prompts [name]`
 - Compose Logo: `node ./bin/cli.mjs compose <primaryIcon> [--secondary <icon>] [--brand <name>] [--layout mark|lockup|badge|container|knockout] --json`
 
 ## Package Exports (`linecut-mcp`)
@@ -18,6 +20,7 @@
 - `renderIconComponent(icon, options)`
 - `composeLogo(options)`
 - `OPENAI_TOOL_SCHEMAS`, `MCP_TOOL_DEFINITIONS`, `executeTool(name, args)`
+- `MCP_PROMPT_DEFINITIONS`, `getPrompt(name, args)`
 - `startMcpServer()`
 - `./data/free-icons.json` (clean v9 Free JSON catalog, `outline` + `<mask>` `filled` + optional `cp` official brand colors)
 

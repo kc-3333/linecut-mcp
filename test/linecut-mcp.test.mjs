@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import {
   composeLogo,
   executeTool,
   getIconByName,
+  getPrompt,
   listCategories,
+  MCP_PROMPT_DEFINITIONS,
   MCP_TOOL_DEFINITIONS,
   OPENAI_TOOL_SCHEMAS,
   renderIconComponent,
@@ -67,15 +70,31 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     path.join('src', 'solidCompiler.mjs'),
     path.join('src', 'fusion.mjs'),
     path.join('src', 'tools.mjs'),
+    path.join('src', 'prompts.mjs'),
     path.join('src', 'mcpServer.mjs'),
     path.join('bin', 'cli.mjs'),
   ];
 
+  const competitorFreeFiles = new Set([
+    'README.md',
+    'SKILL.md',
+    'llms.txt',
+    'server.json',
+    'package.json',
+    path.join('src', 'tools.mjs'),
+    path.join('src', 'prompts.mjs'),
+    path.join('src', 'mcpServer.mjs'),
+    path.join('bin', 'cli.mjs'),
+  ]);
+  const bannedCompetitors = /\b(lucide|heroicons|font\s*awesome|hugeicons|figma|canva|kittl|windsurf)\b/i;
   for (const rel of filesToCheck) {
     const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
     assert.equal(/kokcheanchia/i.test(content), false, `Private email found in ${rel}`);
     assert.equal(/6,885|3,547|3,338/.test(content), false, `Hardcoded count found in ${rel}`);
-    assert.equal(/windsurf/i.test(content), false, `Disallowed competitor reference in ${rel}`);
+    assert.equal(/windsurf/i.test(content), false, `Disallowed Windsurf reference in ${rel}`);
+    if (competitorFreeFiles.has(rel)) {
+      assert.equal(bannedCompetitors.test(content), false, `Disallowed competitor reference in ${rel}`);
+    }
     assert.equal(content.includes('\u2014'), false, `Em-dash found in ${rel}`);
   }
 
@@ -201,8 +220,9 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
 });
 
 test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bots', () => {
-  assert.equal(OPENAI_TOOL_SCHEMAS.length, 5);
-  assert.equal(MCP_TOOL_DEFINITIONS.length, 5);
+  assert.equal(OPENAI_TOOL_SCHEMAS.length, 6);
+  assert.equal(MCP_TOOL_DEFINITIONS.length, 6);
+  assert.equal(MCP_PROMPT_DEFINITIONS.length, 5);
   for (const schema of OPENAI_TOOL_SCHEMAS) {
     assert.equal(schema.type, 'function');
     assert.ok(schema.function.name);
@@ -212,6 +232,21 @@ test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bot
   const out = executeTool('get_icon_component', { name: 'crown', format: 'react', size: 24 });
   assert.equal(out.ok, true);
   assert.match(out.data.code, /CrownIcon/);
+
+  const batchOut = executeTool('batch_get_icons', {
+    names: ['home', 'search', 'home', 'nonexistent-icon-xyz'],
+    format: 'react',
+    style: 'outline',
+    size: 20,
+  });
+  assert.equal(batchOut.ok, true);
+  assert.equal(batchOut.data.count, 2);
+  assert.deepEqual(batchOut.data.missing, ['nonexistent-icon-xyz']);
+  assert.equal(batchOut.data.icons[0].filename, 'HomeIcon.tsx');
+  assert.equal(batchOut.data.icons[1].filename, 'SearchIcon.tsx');
+
+  const emptyBatch = executeTool('batch_get_icons', { names: [] });
+  assert.equal(emptyBatch.ok, false);
 
   const missing = executeTool('get_icon_svg', { name: 'nonexistent-icon-xyz' });
   assert.equal(missing.ok, false);
@@ -234,7 +269,7 @@ test('CLI subcommands execute cleanly via Node subprocess', () => {
     encoding: 'utf8',
   });
   const schemas = JSON.parse(schemaStdout);
-  assert.equal(schemas.length, 5);
+  assert.equal(schemas.length, 6);
 
   const rustStdout = execFileSync(
     process.execPath,
@@ -242,6 +277,37 @@ test('CLI subcommands execute cleanly via Node subprocess', () => {
     { encoding: 'utf8' }
   );
   assert.match(rustStdout, /pub fn CrownIcon/);
+
+  const promptsListStdout = execFileSync(process.execPath, [CLI_PATH, 'prompts', '--json'], {
+    encoding: 'utf8',
+  });
+  const promptsParsed = JSON.parse(promptsListStdout);
+  assert.equal(promptsParsed.prompts.length, 5);
+
+  const promptText = execFileSync(
+    process.execPath,
+    [CLI_PATH, 'prompts', 'upgrade_project_icons', '--style', 'filled'],
+    { encoding: 'utf8' }
+  );
+  assert.match(promptText, /batch_get_icons/);
+  assert.match(promptText, /filled/);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'linecut-cli-add-'));
+  try {
+    execFileSync(
+      process.execPath,
+      [CLI_PATH, 'add', 'home', 'search', 'bell', '--format', 'react', '--out', tmpDir],
+      { encoding: 'utf8' }
+    );
+    assert.ok(fs.existsSync(path.join(tmpDir, 'HomeIcon.tsx')));
+    assert.ok(fs.existsSync(path.join(tmpDir, 'SearchIcon.tsx')));
+    assert.ok(fs.existsSync(path.join(tmpDir, 'BellIcon.tsx')));
+    const barrel = fs.readFileSync(path.join(tmpDir, 'index.ts'), 'utf8');
+    assert.match(barrel, /export \{ HomeIcon \} from '\.\/HomeIcon';/);
+    assert.match(barrel, /export \{ BellIcon \} from '\.\/BellIcon';/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('MCP stdio server responds cleanly to initialize, tools/list, and tools/call', async () => {
@@ -274,6 +340,19 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
       method: 'tools/call',
       params: { name: 'get_icon_svg', arguments: { name: 'crown', style: 'outline', size: 24 } },
     },
+    { jsonrpc: '2.0', id: 4, method: 'prompts/list', params: {} },
+    {
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'prompts/get',
+      params: { name: 'upgrade_project_icons', arguments: { style: 'outline', framework: 'react' } },
+    },
+    {
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'prompts/get',
+      params: { name: 'nonexistent_prompt_xyz' },
+    },
   ];
 
   for (const msg of requests) {
@@ -296,17 +375,35 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
     .map((line) => JSON.parse(line));
 
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
-  assert.equal(responses.length, 3);
+  assert.equal(responses.length, 6);
   assert.equal(responses[0].id, 1);
   assert.equal(responses[0].result.serverInfo.name, 'linecut-mcp');
   assert.equal(responses[0].result.serverInfo.version, pkg.version);
+  assert.ok(responses[0].result.capabilities.prompts);
   assert.equal(responses[1].id, 2);
-  assert.equal(responses[1].result.tools.length, 5);
+  assert.equal(responses[1].result.tools.length, 6);
   assert.equal(responses[2].id, 3);
   assert.equal(responses[2].result.isError, false);
   const payload = JSON.parse(responses[2].result.content[0].text);
   assert.equal(payload.name, 'crown');
   assert.match(payload.svg, /^<svg[^>]*width="24"/);
+  assert.equal(responses[3].id, 4);
+  assert.equal(responses[3].result.prompts.length, 5);
+  assert.equal(responses[4].id, 5);
+  assert.match(responses[4].result.messages[0].content.text, /upgrade|Standardize/i);
+  assert.equal(responses[5].id, 6);
+  assert.equal(responses[5].error.code, -32602);
+});
+
+test('all 5 MCP prompt workflows exist and avoid competitor names or banned buzzwords', () => {
+  const promptBanned = /\b(unleash|supercharge|game-changer|seamless|elevate|streamline|delve|tapestry|pivotal|paramount|holistic|multifaceted|cutting-edge|unlock|unlocks|unlocked|windsurf|lucide|heroicons|hugeicons|figma|canva|kittl)\b/i;
+  for (const def of MCP_PROMPT_DEFINITIONS) {
+    const res = getPrompt(def.name, {});
+    assert.equal(res.ok, true);
+    const txt = res.data.messages[0].content.text;
+    assert.equal(txt.includes('\u2014'), false, `${def.name} has em-dash`);
+    assert.equal(promptBanned.test(txt), false, `${def.name} contains banned term`);
+  }
 });
 
 test('compose_logo generates deterministic SVG, 16px legibility score, and ?src=mcp Proof Sheet link', () => {
@@ -374,4 +471,44 @@ test('v9 Solid <mask> compiler renders negative-space cutouts across SVG, React,
   const solidFlutter = renderIconComponent(maskIcon, { format: 'flutter', style: 'filled', size: 24 });
   assert.match(solidFlutter, /<mask id="lc-cut-/);
   assert.match(solidFlutter, /fill="\$colorHex"/);
+});
+
+test('getPrompt validates enums and sanitizes unsafe prompt arguments', () => {
+  const crafted = getPrompt('upgrade_project_icons', {
+    style: 'outline; rm -rf /',
+    framework: '$(whoami)',
+    target_dir: '../../etc; pwn',
+  });
+  assert.equal(crafted.ok, true);
+  const txt = crafted.data.messages[0].content.text;
+  assert.match(txt, /uniform outline visual system \(react\)/);
+  assert.match(txt, /`src\/components\/icons`/);
+  assert.equal(txt.includes('rm -rf'), false);
+  assert.equal(txt.includes('$(whoami)'), false);
+  assert.equal(txt.includes('../'), false);
+  assert.equal(txt.includes('/etc'), false);
+
+  const scaffold = getPrompt('scaffold_icon_set', {
+    app_type: 'saas',
+    framework: 'vue',
+    style: 'filled',
+    out_dir: 'src/icons && calc',
+  });
+  assert.equal(scaffold.ok, true);
+  assert.match(scaffold.data.messages[0].content.text, /--out src\/components\/icons/);
+
+  const branded = getPrompt('brand_my_app', {
+    brand_name: 'Acme`id`;',
+    fg_color: '" onclick="alert(1)',
+  });
+  assert.equal(branded.ok, true);
+  assert.match(branded.data.messages[0].content.text, /- Brand name: Acme id/);
+  assert.match(branded.data.messages[0].content.text, /- Primary color: #0A0A0A/);
+});
+
+test('batch_get_icons rejects requests exceeding 25 unique icon names instead of truncating silently', () => {
+  const names = Array.from({ length: 26 }, (_, i) => `icon-${i}`);
+  const res = executeTool('batch_get_icons', { names });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /at most 25/i);
 });

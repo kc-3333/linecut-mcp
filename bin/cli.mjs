@@ -8,7 +8,8 @@ import {
   renderIconSvg,
   searchIcons,
 } from '../src/catalog.mjs';
-import { OPENAI_TOOL_SCHEMAS } from '../src/tools.mjs';
+import { executeTool, OPENAI_TOOL_SCHEMAS } from '../src/tools.mjs';
+import { getPrompt, MCP_PROMPT_DEFINITIONS } from '../src/prompts.mjs';
 import { composeLogo } from '../src/fusion.mjs';
 import { startMcpServer } from '../src/mcpServer.mjs';
 
@@ -59,6 +60,12 @@ Usage:
 
   linecut-mcp component <name> [--format react|vue|svelte|rust-leptos|rust-dioxus|go-templ|flutter|swift|python|html|svg] [--style outline|filled] [--size <n>] [--stroke <n>] [--color <hex>] [--brand-color-mode mono|color] [--out <file>]
       Generate framework or language icon code (React, Vue, Svelte, Rust, Go, Flutter, Swift, Python, HTML, SVG)
+
+  linecut-mcp add <slug1> [slug2...] [--format react|vue|svelte|...] [--style outline|filled] [--size <n>] [--stroke <n>] [--color <hex>] [--brand-color-mode mono|color] [--out <dir>] [--json]
+      Batch-generate up to 25 owned icon files (plus index.ts barrel for React) in one call
+
+  linecut-mcp prompts [name] [--json]
+      List or print competitor-free AI workflow prompts (upgrade_project_icons, replace_emojis_with_icons, ui_state_pair, brand_my_app, scaffold_icon_set)
 
   linecut-mcp compose <primaryIcon> [--secondary <icon>] [--brand <name>] [--layout mark|lockup|badge|container|knockout] [--style outline|filled] [--fg <hex>] [--bg <hex>] [--out <file>] [--json]
       Compose a brand logo SVG with 16px legibility check and live Proof Sheet URL
@@ -144,6 +151,89 @@ if (!command) {
     brandColorMode: typeof flags['brand-color-mode'] === 'string' ? flags['brand-color-mode'] : 'mono',
   });
   writeMaybeOut(code, flags.out);
+} else if (command === 'add') {
+  const { positionals, flags } = parseFlags(rawArgs.slice(1));
+  const names = positionals
+    .flatMap((tok) => tok.split(','))
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const res = executeTool('batch_get_icons', {
+    names,
+    format: typeof flags.format === 'string' ? flags.format : 'react',
+    style: typeof flags.style === 'string' ? flags.style : 'outline',
+    size: flags.size ? Number(flags.size) : 24,
+    strokeWidth: flags.stroke ? Number(flags.stroke) : 1.5,
+    color: typeof flags.color === 'string' ? flags.color : 'currentColor',
+    brandColorMode: typeof flags['brand-color-mode'] === 'string' ? flags['brand-color-mode'] : 'mono',
+  });
+  if (!res.ok) {
+    process.stderr.write(`${res.error}\n`);
+    process.exit(1);
+  }
+  if (res.data.count === 0) {
+    process.stderr.write(`No matching icons found for: ${res.data.missing.join(', ')}\n`);
+    process.exit(1);
+  }
+  if (typeof flags.out === 'string' && flags.out.trim()) {
+    const outDir = path.resolve(flags.out.trim());
+    fs.mkdirSync(outDir, { recursive: true });
+    for (const item of res.data.icons) {
+      const safeFile = path.basename(item.filename);
+      const abs = path.resolve(outDir, safeFile);
+      if (!abs.startsWith(`${outDir}${path.sep}`)) {
+        throw new Error(`Invalid output path for ${safeFile}`);
+      }
+      fs.writeFileSync(abs, item.code, 'utf8');
+    }
+    if (res.data.format === 'react') {
+      const barrelPath = path.resolve(outDir, 'index.ts');
+      const existingLines = fs.existsSync(barrelPath)
+        ? fs.readFileSync(barrelPath, 'utf8').split(/\r?\n/).filter(Boolean)
+        : [];
+      const lineSet = new Set(existingLines);
+      for (const item of res.data.icons) {
+        const exportLine = `export { ${item.componentName} } from './${path.basename(item.filename, '.tsx')}';`;
+        lineSet.add(exportLine);
+      }
+      fs.writeFileSync(barrelPath, `${Array.from(lineSet).join('\n')}\n`, 'utf8');
+    }
+    if (flags.json) {
+      process.stdout.write(`${JSON.stringify({ ...res.data, outDir }, null, 2)}\n`);
+    } else {
+      process.stdout.write(`Added ${res.data.count} icon(s) to ${outDir}\n`);
+      if (res.data.missing.length > 0) {
+        process.stderr.write(`Skipped unknown slug(s): ${res.data.missing.join(', ')}\n`);
+      }
+    }
+  } else if (flags.json) {
+    process.stdout.write(`${JSON.stringify(res.data, null, 2)}\n`);
+  } else {
+    const combined = res.data.icons
+      .map((item) => `// --- ${item.filename} ---\n${item.code}`)
+      .join('\n');
+    process.stdout.write(combined);
+  }
+} else if (command === 'prompts') {
+  const { positionals, flags } = parseFlags(rawArgs.slice(1));
+  const target = positionals[0];
+  if (target) {
+    const res = getPrompt(target, flags);
+    if (!res.ok) {
+      process.stderr.write(`${res.error}\n`);
+      process.exit(1);
+    }
+    if (flags.json) {
+      process.stdout.write(`${JSON.stringify(res.data, null, 2)}\n`);
+    } else {
+      process.stdout.write(`${res.data.messages[0].content.text}\n`);
+    }
+  } else if (flags.json) {
+    process.stdout.write(`${JSON.stringify({ prompts: MCP_PROMPT_DEFINITIONS }, null, 2)}\n`);
+  } else {
+    for (const p of MCP_PROMPT_DEFINITIONS) {
+      process.stdout.write(`${p.name}\t${p.description}\n`);
+    }
+  }
 } else if (command === 'compose') {
   const { positionals, flags } = parseFlags(rawArgs.slice(1));
   const primaryIcon = positionals[0];

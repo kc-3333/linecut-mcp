@@ -1163,22 +1163,18 @@ ${leptosInner}
   }
 
   if (safeFormat === 'rust-dioxus') {
-    const templateSvg = cleanSvg
-      .replace(/width="[^"]*"/, 'width="__LC_SIZE__"')
-      .replace(/height="[^"]*"/, 'height="__LC_SIZE__"')
-      .replace(/\{/g, '{{')
-      .replace(/\}/g, '}}')
-      .replace(/__LC_SIZE__/g, '{}');
+    const dataUri = `data:image/svg+xml;utf8,${encodeURIComponent(cleanSvg)}`;
     return `use dioxus::prelude::*;
 
 #[component]
 pub fn ${compName}(#[props(default = ${safeSize})] size: u32) -> Element {
-    let svg_markup = format!("${escapeStringLiteral(templateSvg)}", size, size);
     rsx! {
-        div {
-            class: "linecut-icon",
-            style: "display:inline-flex;line-height:0;",
-            dangerous_inner_html: "{svg_markup}",
+        img {
+            src: "${escapeStringLiteral(dataUri)}",
+            width: "{size}",
+            height: "{size}",
+            alt: "",
+            aria_hidden: "true",
         }
     }
 }
@@ -1244,8 +1240,12 @@ ${cleanSvg}
   if (safeFormat === 'python') {
     const fnName = `${toSnakeName(name)}_svg`;
     const pyTemplate = cleanSvg
-      .replace(/width="[^"]*"/, 'width="{size}"')
-      .replace(/height="[^"]*"/, 'height="{size}"');
+      .replace(/width="[^"]*"/, 'width="__LC_SIZE__"')
+      .replace(/height="[^"]*"/, 'height="__LC_SIZE__"')
+      .replace(/\{/g, '{{')
+      .replace(/\}/g, '}}')
+      .replace(/__LC_SIZE__/g, '{size}')
+      .replace(/"""/g, '\\"\\"\\"');
     return `def ${fnName}(size: int = ${safeSize}) -> str:
     return f"""${pyTemplate}"""
 `;
@@ -1253,4 +1253,3 @@ ${cleanSvg}
 
   return cleanSvg;
 }
-

@@ -275,7 +275,9 @@ export function startMcpServer() {
     if (stdinEnded) return;
     stdinEnded = true;
     void requestChain.finally(() => {
-      process.exit(0);
+      process.stdout.write('', () => {
+        process.exit(0);
+      });
     });
   });
 

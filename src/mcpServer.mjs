@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { executeTool, MCP_TOOL_DEFINITIONS } from './tools.mjs';
+import { executeToolAsync, MCP_TOOL_DEFINITIONS } from './tools.mjs';
 import { getPrompt, MCP_PROMPT_DEFINITIONS } from './prompts.mjs';
 
 const PKG_VERSION = JSON.parse(
@@ -23,7 +23,7 @@ function writeJsonRpc(msg, framed = false) {
   }
 }
 
-function handleJsonRpcRequest(req, useFramedOutput) {
+async function handleJsonRpcRequest(req, useFramedOutput) {
   if (!req || typeof req !== 'object') return;
   const { id, method, params } = req;
   const hasId = id !== undefined && id !== null;
@@ -132,24 +132,37 @@ function handleJsonRpcRequest(req, useFramedOutput) {
     if (!hasId) return;
     const toolName = params?.name;
     const toolArgs = params?.arguments ?? {};
-    const outcome = executeTool(toolName, toolArgs);
-
-    writeJsonRpc(
-      {
-        jsonrpc: '2.0',
-        id,
-        result: outcome.ok
-          ? {
-              content: [{ type: 'text', text: JSON.stringify(outcome.data, null, 2) }],
-              isError: false,
-            }
-          : {
-              content: [{ type: 'text', text: outcome.error }],
-              isError: true,
-            },
-      },
-      useFramedOutput
-    );
+    try {
+      const outcome = await executeToolAsync(toolName, toolArgs);
+      writeJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id,
+          result: outcome.ok
+            ? {
+                content: [{ type: 'text', text: JSON.stringify(outcome.data, null, 2) }],
+                isError: false,
+              }
+            : {
+                content: [{ type: 'text', text: outcome.error }],
+                isError: true,
+              },
+        },
+        useFramedOutput
+      );
+    } catch (err) {
+      writeJsonRpc(
+        {
+          jsonrpc: '2.0',
+          id,
+          error: {
+            code: -32603,
+            message: err instanceof Error ? err.message : 'Internal tool error',
+          },
+        },
+        useFramedOutput
+      );
+    }
     return;
   }
 
@@ -167,6 +180,28 @@ function handleJsonRpcRequest(req, useFramedOutput) {
 
 export function startMcpServer() {
   let buffer = Buffer.alloc(0);
+  let requestChain = Promise.resolve();
+  let stdinEnded = false;
+
+  const enqueueRequest = (parsed, useFramedOutput) => {
+    requestChain = requestChain
+      .then(() => handleJsonRpcRequest(parsed, useFramedOutput))
+      .catch((err) => {
+        if (parsed && parsed.id !== undefined && parsed.id !== null) {
+          writeJsonRpc(
+            {
+              jsonrpc: '2.0',
+              id: parsed.id,
+              error: {
+                code: -32603,
+                message: err instanceof Error ? err.message : 'Internal server error',
+              },
+            },
+            useFramedOutput
+          );
+        }
+      });
+  };
 
   const processBuffer = () => {
     while (buffer.length > 0) {
@@ -193,7 +228,7 @@ export function startMcpServer() {
 
         try {
           const parsed = JSON.parse(bodyBuf.toString('utf8'));
-          handleJsonRpcRequest(parsed, true);
+          enqueueRequest(parsed, true);
         } catch (err) {
           writeJsonRpc(
             {
@@ -216,7 +251,7 @@ export function startMcpServer() {
 
       try {
         const parsed = JSON.parse(line);
-        handleJsonRpcRequest(parsed, false);
+        enqueueRequest(parsed, false);
       } catch (err) {
         writeJsonRpc(
           {
@@ -237,7 +272,11 @@ export function startMcpServer() {
   });
 
   process.stdin.on('end', () => {
-    process.exit(0);
+    if (stdinEnded) return;
+    stdinEnded = true;
+    void requestChain.finally(() => {
+      process.exit(0);
+    });
   });
 
   process.stdin.resume();

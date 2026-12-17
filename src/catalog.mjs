@@ -1004,3 +1004,253 @@ ${children}
 
   return svg;
 }
+
+const SVG_ATTR_TO_JSX = {
+  'stroke-width': 'strokeWidth',
+  'stroke-linecap': 'strokeLinecap',
+  'stroke-linejoin': 'strokeLinejoin',
+  'stroke-dasharray': 'strokeDasharray',
+  'stroke-dashoffset': 'strokeDashoffset',
+  'stroke-miterlimit': 'strokeMiterlimit',
+  'stroke-opacity': 'strokeOpacity',
+  'fill-opacity': 'fillOpacity',
+  'fill-rule': 'fillRule',
+  'clip-rule': 'clipRule',
+  'clip-path': 'clipPath',
+  'stop-color': 'stopColor',
+  'stop-opacity': 'stopOpacity',
+  'xmlns:xlink': 'xmlnsXlink',
+  'xlink:href': 'xlinkHref',
+  class: 'className',
+};
+
+function convertSvgMarkupToJsx(markup) {
+  return markup.replace(/\s([a-zA-Z_:][a-zA-Z0-9_:-]*)=/g, (full, attrName) => {
+    const mapped = SVG_ATTR_TO_JSX[attrName];
+    return mapped ? ` ${mapped}=` : full;
+  });
+}
+
+function parseRootSvgAttributes(openAttrs) {
+  const attrs = {};
+  const attrRegex = /([a-zA-Z_:][a-zA-Z0-9_:-]*)="([^"]*)"/g;
+  let match;
+  while ((match = attrRegex.exec(openAttrs)) !== null) {
+    const name = match[1];
+    if (
+      name === 'xmlns' ||
+      name === 'width' ||
+      name === 'height' ||
+      name === 'viewBox' ||
+      name === 'aria-hidden'
+    ) {
+      continue;
+    }
+    attrs[name] = match[2];
+  }
+  if (!('fill' in attrs)) {
+    attrs.fill = 'none';
+  }
+  return attrs;
+}
+
+function serializeRootAttrs(attrs, { jsx = false } = {}) {
+  return Object.entries(attrs)
+    .map(([k, v]) => {
+      const key = jsx ? (SVG_ATTR_TO_JSX[k] || k) : k;
+      return `${key}="${escapeXmlAttr(v)}"`;
+    })
+    .join(' ');
+}
+
+function extractSvgParts(rawSvg) {
+  const trimmed = String(rawSvg ?? '').trim();
+  const openMatch = /^<svg([^>]*)>([\s\S]*)<\/svg>$/i.exec(trimmed);
+  if (!openMatch) {
+    return { viewBox: '0 0 24 24', rootAttrs: { fill: 'none' }, inner: trimmed };
+  }
+  const openAttrs = openMatch[1];
+  const inner = openMatch[2].trim();
+  const vbMatch = /viewBox="([^"]+)"/i.exec(openAttrs);
+  return {
+    viewBox: vbMatch ? vbMatch[1] : '0 0 24 24',
+    rootAttrs: parseRootSvgAttributes(openAttrs),
+    inner,
+  };
+}
+
+export function wrapSvgAsComponent(
+  rawSvg,
+  { name = 'icon', format = 'react', size = 24 } = {}
+) {
+  const safeFormat = typeof format === 'string' ? format.trim().toLowerCase() : 'react';
+  const cleanSvg = String(rawSvg ?? '').trim();
+  if (safeFormat === 'svg' || safeFormat === 'html') {
+    return cleanSvg;
+  }
+
+  const safeSize = clampSize(size);
+  const compName = toPascalComponentName(name);
+  const { viewBox, rootAttrs, inner } = extractSvgParts(cleanSvg);
+
+  if (safeFormat === 'vue') {
+    const indented = cleanSvg
+      .split('\n')
+      .map((line) => `  ${line}`)
+      .join('\n');
+    return `<template>\n${indented}\n</template>\n`;
+  }
+
+  if (safeFormat === 'svelte') {
+    return `${cleanSvg}\n`;
+  }
+
+  if (safeFormat === 'react') {
+    const jsxInner = convertSvgMarkupToJsx(inner)
+      .split('\n')
+      .map((line) => `      ${line}`)
+      .join('\n');
+    const jsxRootAttrLines = Object.entries(rootAttrs)
+      .map(([k, v]) => `      ${SVG_ATTR_TO_JSX[k] || k}="${escapeXmlAttr(v)}"`)
+      .join('\n');
+    return `import React from 'react';
+
+export interface ${compName}Props extends React.SVGProps<SVGSVGElement> {
+  size?: number | string;
+}
+
+export function ${compName}({ size = ${safeSize}, ...props }: ${compName}Props) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="${escapeXmlAttr(viewBox)}"
+${jsxRootAttrLines}
+      aria-hidden="true"
+      {...props}
+    >
+${jsxInner}
+    </svg>
+  );
+}
+`;
+  }
+
+  if (safeFormat === 'rust-leptos') {
+    const leptosInner = inner
+      .split('\n')
+      .map((line) => `            ${line}`)
+      .join('\n');
+    const rootAttrStr = serializeRootAttrs(rootAttrs, { jsx: false });
+    return `use leptos::prelude::*;
+
+#[component]
+pub fn ${compName}(#[prop(default = ${safeSize})] size: u32) -> impl IntoView {
+    view! {
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width=size
+            height=size
+            viewBox="${escapeXmlAttr(viewBox)}"
+            ${rootAttrStr}
+        >
+${leptosInner}
+        </svg>
+    }
+}
+`;
+  }
+
+  if (safeFormat === 'rust-dioxus') {
+    const templateSvg = cleanSvg
+      .replace(/width="[^"]*"/, 'width="__LC_SIZE__"')
+      .replace(/height="[^"]*"/, 'height="__LC_SIZE__"')
+      .replace(/\{/g, '{{')
+      .replace(/\}/g, '}}')
+      .replace(/__LC_SIZE__/g, '{}');
+    return `use dioxus::prelude::*;
+
+#[component]
+pub fn ${compName}(#[props(default = ${safeSize})] size: u32) -> Element {
+    let svg_markup = format!("${escapeStringLiteral(templateSvg)}", size, size);
+    rsx! {
+        div {
+            class: "linecut-icon",
+            style: "display:inline-flex;line-height:0;",
+            dangerous_inner_html: "{svg_markup}",
+        }
+    }
+}
+`;
+  }
+
+  if (safeFormat === 'go-templ') {
+    const templInner = inner
+      .split('\n')
+      .map((line) => `\t\t${line}`)
+      .join('\n');
+    const rootAttrStr = serializeRootAttrs(rootAttrs, { jsx: false });
+    return `package icons
+
+import "strconv"
+
+templ ${compName}(size int) {
+\t<svg xmlns="http://www.w3.org/2000/svg" width={ strconv.Itoa(size) } height={ strconv.Itoa(size) } viewBox="${escapeXmlAttr(viewBox)}" ${rootAttrStr} aria-hidden="true">
+${templInner}
+\t</svg>
+}
+`;
+  }
+
+  if (safeFormat === 'flutter') {
+    const templateSvg = cleanSvg
+      .replace(/width="[^"]*"/, 'width="$size"')
+      .replace(/height="[^"]*"/, 'height="$size"');
+    return `import 'package:flutter/widgets.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+class ${compName} extends StatelessWidget {
+  final double size;
+
+  const ${compName}({
+    super.key,
+    this.size = ${safeSize}.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final svgMarkup = '''
+${templateSvg}
+''';
+    return SvgPicture.string(svgMarkup, width: size, height: size);
+  }
+}
+`;
+  }
+
+  if (safeFormat === 'swift') {
+    const swiftProp = toCamelVarName(name);
+    return `import Foundation
+
+public enum LinecutIcons {
+    public static let ${swiftProp}Svg: String = """
+${cleanSvg}
+"""
+}
+`;
+  }
+
+  if (safeFormat === 'python') {
+    const fnName = `${toSnakeName(name)}_svg`;
+    const pyTemplate = cleanSvg
+      .replace(/width="[^"]*"/, 'width="{size}"')
+      .replace(/height="[^"]*"/, 'height="{size}"');
+    return `def ${fnName}(size: int = ${safeSize}) -> str:
+    return f"""${pyTemplate}"""
+`;
+  }
+
+  return cleanSvg;
+}
+

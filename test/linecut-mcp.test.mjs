@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
 import {
+  ALL_ICON_STYLES,
+  __clearProSessionCacheForTests,
   composeLogo,
   executeTool,
+  executeToolAsync,
   getIconByName,
   getPrompt,
   listCategories,
@@ -71,6 +75,7 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     path.join('src', 'fusion.mjs'),
     path.join('src', 'tools.mjs'),
     path.join('src', 'prompts.mjs'),
+    path.join('src', 'proClient.mjs'),
     path.join('src', 'mcpServer.mjs'),
     path.join('bin', 'cli.mjs'),
   ];
@@ -83,10 +88,12 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     'package.json',
     path.join('src', 'tools.mjs'),
     path.join('src', 'prompts.mjs'),
+    path.join('src', 'proClient.mjs'),
     path.join('src', 'mcpServer.mjs'),
     path.join('bin', 'cli.mjs'),
   ]);
   const bannedCompetitors = /\b(lucide|heroicons|font\s*awesome|hugeicons|figma|canva|kittl|windsurf)\b/i;
+  const bannedUnlock = /\bunlock(s|ed)?\b/i;
   for (const rel of filesToCheck) {
     const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
     assert.equal(/kokcheanchia/i.test(content), false, `Private email found in ${rel}`);
@@ -94,6 +101,7 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     assert.equal(/windsurf/i.test(content), false, `Disallowed Windsurf reference in ${rel}`);
     if (competitorFreeFiles.has(rel)) {
       assert.equal(bannedCompetitors.test(content), false, `Disallowed competitor reference in ${rel}`);
+      assert.equal(bannedUnlock.test(content), false, `Banned word "unlock" found in ${rel}`);
     }
     assert.equal(content.includes('\u2014'), false, `Em-dash found in ${rel}`);
   }
@@ -220,8 +228,8 @@ test('searchIcons, listCategories, renderIconSvg, and renderIconComponent genera
 });
 
 test('OPENAI_TOOL_SCHEMAS and executeTool work cleanly for OpenAI-compatible bots', () => {
-  assert.equal(OPENAI_TOOL_SCHEMAS.length, 6);
-  assert.equal(MCP_TOOL_DEFINITIONS.length, 6);
+  assert.equal(OPENAI_TOOL_SCHEMAS.length, 7);
+  assert.equal(MCP_TOOL_DEFINITIONS.length, 7);
   assert.equal(MCP_PROMPT_DEFINITIONS.length, 5);
   for (const schema of OPENAI_TOOL_SCHEMAS) {
     assert.equal(schema.type, 'function');
@@ -269,7 +277,7 @@ test('CLI subcommands execute cleanly via Node subprocess', () => {
     encoding: 'utf8',
   });
   const schemas = JSON.parse(schemaStdout);
-  assert.equal(schemas.length, 6);
+  assert.equal(schemas.length, 7);
 
   const rustStdout = execFileSync(
     process.execPath,
@@ -381,7 +389,7 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
   assert.equal(responses[0].result.serverInfo.version, pkg.version);
   assert.ok(responses[0].result.capabilities.prompts);
   assert.equal(responses[1].id, 2);
-  assert.equal(responses[1].result.tools.length, 6);
+  assert.equal(responses[1].result.tools.length, 7);
   assert.equal(responses[2].id, 3);
   assert.equal(responses[2].result.isError, false);
   const payload = JSON.parse(responses[2].result.content[0].text);
@@ -511,4 +519,229 @@ test('batch_get_icons rejects requests exceeding 25 unique icon names instead of
   const res = executeTool('batch_get_icons', { names });
   assert.equal(res.ok, false);
   assert.match(res.error, /at most 25/i);
+});
+
+test('Free tools make zero network calls when LINECUT_API_KEY is unset and enforce https for remote bases', async () => {
+  __clearProSessionCacheForTests();
+  const prevKey = process.env.LINECUT_API_KEY;
+  const prevBase = process.env.LINECUT_API_BASE;
+  const origFetch = globalThis.fetch;
+  delete process.env.LINECUT_API_KEY;
+  delete process.env.LINECUT_API_BASE;
+
+  let networkCalls = 0;
+  globalThis.fetch = (async () => {
+    networkCalls += 1;
+    throw new Error('Unexpected network call in Free offline mode');
+  });
+
+  try {
+    const svgOut = await executeToolAsync('get_icon_svg', { name: 'home', style: 'outline' });
+    assert.equal(svgOut.ok, true);
+    const compOut = await executeToolAsync('get_icon_component', { name: 'home', format: 'react', style: 'filled' });
+    assert.equal(compOut.ok, true);
+    const batchOut = await executeToolAsync('batch_get_icons', { names: ['home', 'search'], format: 'react' });
+    assert.equal(batchOut.ok, true);
+    assert.equal(networkCalls, 0);
+
+    const glassNoKey = await executeToolAsync('get_icon_svg', { name: 'home', style: 'glass' });
+    assert.equal(glassNoKey.ok, false);
+    assert.match(glassNoKey.error, /LINECUT_API_KEY/);
+
+    process.env.LINECUT_API_KEY = 'LC-PRO-TEST1234-ABCDEF12';
+    process.env.LINECUT_API_BASE = 'http://insecure.example.com';
+    const badProto = await executeToolAsync('pro_status', {});
+    assert.equal(badProto.ok, false);
+    assert.match(badProto.error, /https:\/\//);
+  } finally {
+    globalThis.fetch = origFetch;
+    if (prevKey === undefined) delete process.env.LINECUT_API_KEY;
+    else process.env.LINECUT_API_KEY = prevKey;
+    if (prevBase === undefined) delete process.env.LINECUT_API_BASE;
+    else process.env.LINECUT_API_BASE = prevBase;
+  }
+});
+
+test('LINECUT_API_KEY enables pro_status, Pro search, 12 styles, mixed batches, session caching, and CLI status/add', async () => {
+  __clearProSessionCacheForTests();
+  let renderHits = 0;
+  let lastRenderItems = [];
+
+  const server = http.createServer((req, res) => {
+    const auth = req.headers.authorization;
+    if (auth !== 'Bearer LC-PRO-TEST1234-ABCDEF12') {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'Unauthorized' }));
+      return;
+    }
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname === '/api/pro/status' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          tier: 'pro-lifetime',
+          styles: ALL_ICON_STYLES,
+          catalog: { freeCount: 15327, proCount: 2237 },
+        })
+      );
+      return;
+    }
+    if (url.pathname === '/api/pro/search' && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          ok: true,
+          totalMatches: 1,
+          count: 1,
+          items: [
+            {
+              name: 'nvda',
+              label: 'Nvidia',
+              category: 'US Stocks',
+              tier: 'pro',
+              ticker: 'NVDA',
+              styles: ALL_ICON_STYLES,
+            },
+          ],
+        })
+      );
+      return;
+    }
+    if (url.pathname === '/api/pro/render' && req.method === 'POST') {
+      renderHits += 1;
+      let rawBody = '';
+      req.setEncoding('utf8');
+      req.on('data', (chunk) => {
+        rawBody += chunk;
+      });
+      req.on('end', () => {
+        const parsed = JSON.parse(rawBody);
+        lastRenderItems = parsed.items;
+        const results = parsed.items
+          .filter((it) => it.name === 'nvda' || it.name === 'home')
+          .map((it) => ({
+            name: it.name,
+            label: it.name === 'nvda' ? 'Nvidia' : 'Home',
+            category: it.name === 'nvda' ? 'US Stocks' : 'Interface',
+            tier: it.name === 'nvda' ? 'pro' : 'free',
+            style: it.style || 'outline',
+            size: it.size || 24,
+            svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${it.size || 24}" height="${it.size || 24}" viewBox="0 0 24 24" fill="none"><path stroke="#0A0A0A" stroke-width="1.5" stroke-linecap="round" d="M4 4h16v16H4z" /></svg>`,
+          }));
+        const missing = parsed.items.filter((it) => it.name !== 'nvda' && it.name !== 'home').map((it) => it.name);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, tier: 'pro-lifetime', count: results.length, results, missing }));
+      });
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  const prevKey = process.env.LINECUT_API_KEY;
+  const prevBase = process.env.LINECUT_API_BASE;
+  process.env.LINECUT_API_KEY = 'LC-PRO-TEST1234-ABCDEF12';
+  process.env.LINECUT_API_BASE = baseUrl;
+
+  try {
+    const statusRes = await executeToolAsync('pro_status', {});
+    assert.equal(statusRes.ok, true);
+    assert.equal(statusRes.data.tier, 'pro-lifetime');
+    assert.equal(statusRes.data.styles.length, 12);
+
+    const proSearch = await executeToolAsync('search_icons', { query: 'nvda', includePro: true });
+    assert.equal(proSearch.ok, true);
+    assert.equal(proSearch.data.icons[0].name, 'nvda');
+
+    const glassSvg = await executeToolAsync('get_icon_svg', { name: 'nvda', style: 'glass', size: 32 });
+    assert.equal(glassSvg.ok, true);
+    assert.equal(glassSvg.data.tier, 'pro');
+    assert.equal(glassSvg.data.style, 'glass');
+    assert.match(glassSvg.data.svg, /width="32"/);
+
+    // Repeat identical call hits session cache without hitting mock server again
+    const hitsAfterFirst = renderHits;
+    const glassSvgCached = await executeToolAsync('get_icon_svg', { name: 'nvda', style: 'glass', size: 32 });
+    assert.equal(glassSvgCached.ok, true);
+    assert.equal(renderHits, hitsAfterFirst);
+
+    const reactComp = await executeToolAsync('get_icon_component', {
+      name: 'nvda',
+      style: 'duotone',
+      format: 'react',
+      size: 24,
+    });
+    assert.equal(reactComp.ok, true);
+    assert.match(reactComp.data.code, /export function NvdaIcon/);
+    assert.match(reactComp.data.code, /strokeWidth="1\.5"/);
+
+    const leptosComp = await executeToolAsync('get_icon_component', {
+      name: 'nvda',
+      style: 'duotone',
+      format: 'rust-leptos',
+      size: 24,
+    });
+    assert.equal(leptosComp.ok, true);
+    assert.match(leptosComp.data.code, /pub fn NvdaIcon/);
+
+    // Mixed batch in Free 'outline' style keeps 'home' offline and sends ONLY 'nvda' to Pro API
+    const mixedBatch = await executeToolAsync('batch_get_icons', {
+      names: ['home', 'nvda'],
+      format: 'react',
+      style: 'outline',
+    });
+    assert.equal(mixedBatch.ok, true);
+    assert.equal(mixedBatch.data.count, 2);
+    assert.deepEqual(lastRenderItems.map((i) => i.name), ['nvda']);
+
+    // CLI status and add with --style glass (must use async spawn so in-process mock server stays unblocked)
+    const runCli = (args) =>
+      new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, [CLI_PATH, ...args], {
+          env: { ...process.env, LINECUT_API_KEY: 'LC-PRO-TEST1234-ABCDEF12', LINECUT_API_BASE: baseUrl },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let out = '';
+        let err = '';
+        child.stdout.setEncoding('utf8');
+        child.stderr.setEncoding('utf8');
+        child.stdout.on('data', (c) => {
+          out += c;
+        });
+        child.stderr.on('data', (c) => {
+          err += c;
+        });
+        child.on('error', reject);
+        child.on('close', (code) => {
+          if (code !== 0) {
+            reject(new Error(`CLI exited with ${code}: ${err}`));
+            return;
+          }
+          resolve(out);
+        });
+      });
+
+    const cliStatus = await runCli(['status', '--json']);
+    assert.equal(JSON.parse(cliStatus).tier, 'pro-lifetime');
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'linecut-pro-add-'));
+    try {
+      await runCli(['add', 'home', 'nvda', '--style', 'glass', '--format', 'react', '--out', tmpDir]);
+      assert.ok(fs.existsSync(path.join(tmpDir, 'HomeIcon.tsx')));
+      assert.ok(fs.existsSync(path.join(tmpDir, 'NvdaIcon.tsx')));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  } finally {
+    if (prevKey === undefined) delete process.env.LINECUT_API_KEY;
+    else process.env.LINECUT_API_KEY = prevKey;
+    if (prevBase === undefined) delete process.env.LINECUT_API_BASE;
+    else process.env.LINECUT_API_BASE = prevBase;
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

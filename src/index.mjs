@@ -9,10 +9,23 @@ export {
   searchIcons,
   SUPPORTED_COMPONENT_FORMATS,
   toPascalComponentName,
+  wrapSvgAsComponent,
 } from './catalog.mjs';
+export {
+  ALL_ICON_STYLES,
+  PRO_STYLES,
+  __clearProSessionCacheForTests,
+  getProStatus,
+  hasProApiKey,
+  isProStyle,
+  renderProIcons,
+  resolveProApiBase,
+  searchProIcons,
+} from './proClient.mjs';
 export {
   buildComponentFilename,
   executeTool,
+  executeToolAsync,
   MCP_TOOL_DEFINITIONS,
   OPENAI_TOOL_SCHEMAS,
 } from './tools.mjs';

@@ -92,13 +92,32 @@ Or run straight from GitHub (`github:kc-3333/linecut-mcp`) or a local clone with
 ```
 
 ### Exposed MCP Tools & Prompts
-- `search_icons(query, category?, limit?)`: Search Free icons by keyword, brand, UI concept, or category (also indicates `hasBrandColor` when an official color alternate exists).
-- `get_icon_svg(name, style?, size?, strokeWidth?, color?, brandColorMode?)`: Return a clean standalone `<svg>` (`outline` or `filled` with `<mask>` cutouts, `mono` or official `color` for brands).
-- `get_icon_component(name, format?, style?, size?, strokeWidth?, color?, brandColorMode?)`: Generate ready-to-paste code for `react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, or `svg`.
-- `batch_get_icons(names, format?, style?, size?, strokeWidth?, color?, brandColorMode?)`: Generate up to 25 owned icon components in a single call with filenames and missing-slug reporting.
+- `search_icons(query, category?, includePro?, tier?, limit?)`: Search Free icons locally (or Free + Pro catalogs when `LINECUT_API_KEY` is configured and `includePro: true`).
+- `get_icon_svg(name, style?, size?, strokeWidth?, color?, secondaryColor?, brandColorMode?, family?)`: Return a clean standalone `<svg>` (`outline` or `filled` offline; all 12 styles with `LINECUT_API_KEY`).
+- `get_icon_component(name, format?, style?, size?, strokeWidth?, color?, secondaryColor?, brandColorMode?, family?)`: Generate ready-to-paste code for `react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, or `svg`.
+- `batch_get_icons(names, format?, style?, size?, strokeWidth?, color?, secondaryColor?, brandColorMode?, family?)`: Generate up to 25 owned icon components in a single call with filenames and missing-slug reporting.
+- `pro_status()`: Check active `LINECUT_API_KEY` Studio Pro entitlement tier, all 12 styles, and catalog counts.
 - `list_categories()`: List all available Free icon categories.
 - `compose_logo(primaryIcon, secondaryIcon?, brandName?, layout?, style?, fgColor?, bgColor?, accentColor?, size?, strokeWidth?)`: Compose 1 or 2 Free icons into a clean SVG logo (`mark`, `lockup`, `badge`, `container`, `knockout`) with a 16px legibility check and a live `linecut.dev` Proof Sheet link (`?src=mcp`).
 - **Native MCP Prompts (`prompts/list`, `prompts/get`):** `upgrade_project_icons`, `replace_emojis_with_icons`, `ui_state_pair`, `brand_my_app`, `scaffold_icon_set`.
+
+### Optional Studio Pro in MCP (`LINECUT_API_KEY`)
+
+Studio Pro subscribers (`$60/yr` or `$100 Lifetime` at `https://linecut.dev`) can add their `LC-PRO-...` or `LC-LIFE-...` key in MCP `env` to enable all 12 styles (including Duotone, Bulk, Twotone, Contrast, Utility, Sharp, Thin, Bold, Pixel, and Apple iOS Liquid Glass) plus US/HK Stocks, AI & Dev, Occupations, and Mascots directly inside MCP and CLI. When unset, `linecut-mcp` runs 100% locally offline with zero network calls.
+
+```json
+{
+  "mcpServers": {
+    "linecut": {
+      "command": "npx",
+      "args": ["-y", "linecut-mcp"],
+      "env": {
+        "LINECUT_API_KEY": "LC-PRO-YOUR-KEY"
+      }
+    }
+  }
+}
+```
 
 ---
 

@@ -13,13 +13,19 @@ function parseFlags(argv) {
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i];
     if (token.startsWith('--')) {
-      const key = token.slice(2);
-      const next = argv[i + 1];
-      if (next !== undefined && !next.startsWith('--')) {
-        flags[key] = next;
-        i++;
+      const eqIdx = token.indexOf('=');
+      if (eqIdx !== -1) {
+        const key = token.slice(2, eqIdx);
+        flags[key] = token.slice(eqIdx + 1);
       } else {
-        flags[key] = true;
+        const key = token.slice(2);
+        const next = argv[i + 1];
+        if (next !== undefined && !next.startsWith('--')) {
+          flags[key] = next;
+          i++;
+        } else {
+          flags[key] = true;
+        }
       }
     } else {
       positionals.push(token);
@@ -85,6 +91,14 @@ async function main() {
     } else {
       printHelp();
     }
+    return;
+  }
+
+  if (command === '--version' || command === '-v' || command === 'version') {
+    const pkg = JSON.parse(
+      fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+    );
+    process.stdout.write(`${pkg.version}\n`);
     return;
   }
 

@@ -3,14 +3,226 @@ import { compileSolidStyle } from './solidCompiler.mjs';
 
 let cachedCatalog = null;
 let iconIndexByName = null;
+let indexedCatalogEntries = null;
+
+const EMOJI_TO_SLUG = {
+  '🔥': 'flame',
+  '🚀': 'rocket',
+  '❤️': 'heart',
+  '❤': 'heart',
+  '♥': 'heart',
+  '🏠': 'home',
+  '🏡': 'home',
+  '🔔': 'bell',
+  '📁': 'folder',
+  '📂': 'folder',
+  '💳': 'credit-card',
+  '💰': 'wallet',
+  '👛': 'wallet',
+  '🛡️': 'shield',
+  '🛡': 'shield',
+  '✉️': 'mail',
+  '✉': 'mail',
+  '📧': 'mail',
+  '🔒': 'lock',
+  '📊': 'bar-chart',
+  '📈': 'trending-up',
+  '☁️': 'cloud',
+  '☁': 'cloud',
+  '⭐': 'star',
+  '✨': 'sparkles',
+  '⚡': 'bolt',
+  '📅': 'calendar',
+  '⏰': 'clock',
+  '🕒': 'clock',
+  '🔍': 'search',
+  '⚙️': 'settings',
+  '⚙': 'settings',
+  '👤': 'user',
+  '👥': 'users',
+  '🗑️': 'trash',
+  '🗑': 'trash',
+  '✏️': 'edit',
+  '✏': 'edit',
+  '🌐': 'globe',
+  '🌍': 'globe',
+  '💬': 'message-square',
+  '🛒': 'shopping-cart',
+  '🛍️': 'shopping-bag',
+  '🛍': 'shopping-bag',
+  '📷': 'camera',
+  '🎥': 'video',
+  '🎵': 'music',
+  '🌙': 'moon',
+  '☀️': 'sun',
+  '☀': 'sun',
+  '✅': 'check',
+  '⚠️': 'alert-triangle',
+  '⚠': 'alert-triangle',
+  '😀': 'smile',
+  '😊': 'smile',
+  '🤖': 'bot',
+  '💻': 'laptop',
+  '📱': 'smartphone',
+  '🎯': 'target',
+  '💎': 'gem',
+  '👑': 'crown',
+  '🎁': 'gift',
+  '🔑': 'key',
+  '📌': 'pin',
+  '📎': 'paperclip',
+  '🧠': 'brain',
+  '📦': 'package',
+  '🏷️': 'tag',
+  '🏷': 'tag',
+  '🧭': 'compass',
+  '🔋': 'battery',
+  '📶': 'wifi',
+  '🔊': 'volume',
+  '🔇': 'volume-x',
+  '📞': 'phone',
+  '📍': 'map-pin',
+  '🔖': 'bookmark',
+  '📥': 'inbox',
+  '📤': 'upload',
+};
+
+const SLUG_ALIASES = {
+  cog: 'settings',
+  gear: 'settings',
+  preferences: 'settings',
+  options: 'settings',
+  'magnifying-glass': 'search',
+  find: 'search',
+  lookup: 'search',
+  delete: 'trash',
+  bin: 'trash',
+  remove: 'trash',
+  garbage: 'trash',
+  dismiss: 'x',
+  cancel: 'x',
+  cross: 'x',
+  checkmark: 'check',
+  tick: 'check',
+  done: 'check',
+  verify: 'check',
+  verified: 'check',
+  warning: 'alert-triangle',
+  caution: 'alert-triangle',
+  danger: 'alert-triangle',
+  error: 'alert-circle',
+  failure: 'alert-circle',
+  avatar: 'user',
+  account: 'user',
+  profile: 'user',
+  person: 'user',
+  people: 'users',
+  team: 'users',
+  members: 'users',
+  group: 'users',
+  notification: 'bell',
+  notifications: 'bell',
+  alarm: 'bell',
+  signin: 'log-in',
+  login: 'log-in',
+  signout: 'log-out',
+  logout: 'log-out',
+  spinner: 'loader',
+  loading: 'loader',
+  lightning: 'bolt',
+  flash: 'bolt',
+  message: 'message-square',
+  chat: 'message-square',
+  comment: 'message-square',
+  email: 'mail',
+  envelope: 'mail',
+  cart: 'shopping-cart',
+  bag: 'shopping-bag',
+  money: 'wallet',
+  cash: 'wallet',
+  chart: 'bar-chart',
+  graph: 'bar-chart',
+  analytics: 'bar-chart',
+  'dark-mode': 'moon',
+  night: 'moon',
+  'light-mode': 'sun',
+  day: 'sun',
+  homepage: 'home',
+  'home-page': 'home',
+  favorite: 'heart',
+  favourite: 'heart',
+  like: 'heart',
+  question: 'help-circle',
+  faq: 'help-circle',
+  docs: 'book-open',
+  documentation: 'book-open',
+  launch: 'rocket',
+  security: 'shield',
+  billing: 'credit-card',
+  payment: 'credit-card',
+  card: 'credit-card',
+  photo: 'image',
+  picture: 'image',
+  attachment: 'paperclip',
+};
+
+function stripEmojiVariation(value) {
+  return String(value ?? '').replace(/\uFE0F/g, '').trim();
+}
+
+function normalizeLookupSlug(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+
+  const emojiExact = EMOJI_TO_SLUG[trimmed] ?? EMOJI_TO_SLUG[stripEmojiVariation(trimmed)];
+  if (emojiExact) return emojiExact;
+
+  // Split camelCase / PascalCase into kebab-case before lowercasing.
+  const kebab = trimmed
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+  if (kebab.length > 5 && kebab.endsWith('-icon')) {
+    return kebab.slice(0, -5);
+  }
+  return kebab;
+}
+
+function stemSearchToken(token) {
+  if (token.length <= 4) return token;
+  if (token.endsWith('ies') && token.length > 5) return `${token.slice(0, -3)}y`;
+  if (token.endsWith('es') && /(?:ch|sh|x|s|z)es$/.test(token)) return token.slice(0, -2);
+  if (token.endsWith('s') && !/(?:ss|us|is|gs)$/.test(token)) return token.slice(0, -1);
+  return token;
+}
 
 function loadCatalogData() {
   if (!cachedCatalog) {
     const raw = fs.readFileSync(new URL('../data/free-icons.json', import.meta.url), 'utf8');
     cachedCatalog = JSON.parse(raw);
     iconIndexByName = new Map();
+    indexedCatalogEntries = [];
     for (const item of cachedCatalog.icons) {
       iconIndexByName.set(item.n, item);
+      const nameLower = item.n.toLowerCase();
+      const nameWords = nameLower.split('-');
+      const categoryLower = String(item.c ?? '').toLowerCase();
+      const keywordsLower = String(item.k ?? '').toLowerCase();
+      const keywordWords = keywordsLower ? keywordsLower.split(/\s+/).filter(Boolean) : [];
+      indexedCatalogEntries.push({
+        item,
+        nameLower,
+        nameWords,
+        nameWordSet: new Set(nameWords),
+        categoryLower,
+        keywordsLower,
+        keywordWordSet: new Set(keywordWords),
+        haystack: `${nameLower} ${keywordsLower} ${categoryLower}`,
+      });
     }
   }
   return cachedCatalog;
@@ -75,7 +287,7 @@ export function escapeXmlAttr(value) {
 
 export function sanitizeColor(color) {
   const cleaned = typeof color === 'string' ? color.trim() : '';
-  if (!cleaned || cleaned.length > 64 || /[<>"]/.test(cleaned)) {
+  if (!cleaned || cleaned.length > 64 || /[<>'"\\;\r\n]/.test(cleaned)) {
     return 'currentColor';
   }
   return cleaned;
@@ -98,11 +310,8 @@ export function listCategories() {
   return data.categories.map((c) => ({ name: c.name, count: c.count }));
 }
 
-export function getIconByName(name) {
-  if (typeof name !== 'string' || !name.trim()) return null;
-  loadCatalogData();
-  const normalized = name.trim().toLowerCase();
-
+function lookupDirectSlug(normalized) {
+  if (!normalized) return null;
   const direct =
     iconIndexByName.get(normalized) ??
     iconIndexByName.get(`brand-${normalized}`) ??
@@ -120,44 +329,190 @@ export function getIconByName(name) {
   return null;
 }
 
+export function getIconByName(name) {
+  if (typeof name !== 'string' || !name.trim()) return null;
+  loadCatalogData();
+
+  const rawLower = name.trim().toLowerCase();
+  const normalized = normalizeLookupSlug(name);
+
+  const direct = lookupDirectSlug(rawLower) ?? lookupDirectSlug(normalized);
+  if (direct) return direct;
+
+  const aliased = SLUG_ALIASES[normalized];
+  if (aliased) {
+    return lookupDirectSlug(aliased);
+  }
+  return null;
+}
+
+function boundedLevenshtein(a, b, maxDist) {
+  const m = a.length;
+  const n = b.length;
+  if (Math.abs(m - n) > maxDist) return maxDist + 1;
+  let prev = new Array(n + 1);
+  let curr = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= n; j++) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      const val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[n];
+}
+
+export function suggestIconSlugs(query, limit = 5) {
+  const q = typeof query === 'string' ? query.trim() : '';
+  if (!q) return [];
+  loadCatalogData();
+  const normalized = normalizeLookupSlug(q) || q.toLowerCase();
+  const results = searchIcons({ query: normalized, limit }).icons.map((i) => i.name);
+  if (results.length >= limit || normalized.length < 3) {
+    return results.slice(0, limit);
+  }
+
+  const seen = new Set(results);
+  const maxDist = normalized.length >= 6 ? 2 : 1;
+  const candidates = [];
+  for (const entry of indexedCatalogEntries) {
+    if (seen.has(entry.item.n) || entry.item.c === 'Flags') continue;
+    const target = entry.nameLower;
+    if (Math.abs(target.length - normalized.length) > maxDist) continue;
+    const dist = boundedLevenshtein(normalized, target, maxDist);
+    if (dist <= maxDist) {
+      candidates.push({
+        name: entry.item.n,
+        dist,
+        lenDiff: Math.abs(target.length - normalized.length),
+      });
+    }
+  }
+  candidates.sort((a, b) => a.dist - b.dist || a.lenDiff - b.lenDiff || a.name.localeCompare(b.name));
+  for (const cand of candidates) {
+    results.push(cand.name);
+    if (results.length >= limit) break;
+  }
+  return results.slice(0, limit);
+}
+
 const SEARCH_SYNONYMS = {
   deploy: ['rocket', 'upload', 'cloud', 'server', 'git-branch', 'send'],
   deployment: ['rocket', 'upload', 'cloud', 'server', 'git-branch'],
-  payment: ['card', 'wallet', 'dollar', 'coin', 'banknote', 'receipt'],
-  pay: ['card', 'wallet', 'dollar', 'coin'],
-  billing: ['card', 'wallet', 'receipt', 'dollar', 'banknote'],
+  payment: ['credit-card', 'wallet', 'dollar', 'coin', 'banknote', 'receipt'],
+  pay: ['credit-card', 'wallet', 'dollar', 'coin'],
+  billing: ['credit-card', 'wallet', 'receipt', 'dollar', 'banknote'],
   invoice: ['receipt', 'file-text', 'document', 'dollar'],
+  checkout: ['shopping-cart', 'credit-card', 'shopping-bag', 'wallet'],
+  subscription: ['credit-card', 'repeat', 'crown', 'calendar'],
+  pricing: ['tag', 'dollar', 'credit-card', 'sparkles'],
   auth: ['lock', 'key', 'shield', 'user-check', 'fingerprint'],
-  login: ['lock', 'key', 'user', 'log-in'],
-  analytics: ['chart', 'graph', 'activity', 'trending-up', 'pie-chart'],
-  metrics: ['chart', 'activity', 'gauge', 'trending-up'],
-  fintech: ['wallet', 'chart', 'bank', 'dollar', 'card'],
-  ai: ['bot', 'brain', 'sparkle', 'sparkles', 'cpu', 'wand'],
-  llm: ['bot', 'brain', 'sparkle', 'message-square'],
+  authentication: ['lock', 'key', 'shield', 'fingerprint', 'user-check'],
+  login: ['log-in', 'lock', 'key', 'user'],
+  logout: ['log-out', 'door-open', 'lock'],
+  signup: ['user-plus', 'sparkles', 'check-circle'],
+  security: ['shield', 'shield-check', 'lock', 'key', 'fingerprint'],
+  privacy: ['shield', 'eye-off', 'lock'],
+  analytics: ['bar-chart', 'activity', 'trending-up', 'pie-chart'],
+  metrics: ['bar-chart', 'activity', 'gauge', 'trending-up'],
+  dashboard: ['layout-dashboard', 'bar-chart', 'layers', 'home'],
+  fintech: ['wallet', 'bar-chart', 'bank', 'dollar', 'credit-card'],
+  finance: ['wallet', 'bar-chart', 'dollar', 'banknote', 'credit-card'],
+  ai: ['bot', 'brain', 'sparkles', 'cpu', 'wand'],
+  llm: ['bot', 'brain', 'sparkles', 'message-square'],
+  agent: ['bot', 'sparkles', 'terminal', 'cpu'],
+  mcp: ['plug', 'terminal', 'server', 'sparkles'],
   api: ['webhook', 'code', 'key', 'plug', 'terminal', 'server'],
-  hydration: ['droplet', 'water', 'waves', 'cup'],
-  fitness: ['running', 'activity', 'heart', 'dumbbell'],
+  webhook: ['webhook', 'link', 'bolt', 'plug'],
+  database: ['database', 'server', 'hard-drive', 'layers'],
+  storage: ['folder', 'hard-drive', 'database', 'cloud'],
+  hydration: ['droplet', 'water', 'waves', 'cup-soda'],
+  fitness: ['activity', 'heart', 'dumbbell', 'flame'],
+  health: ['heart', 'activity', 'shield-plus', 'stethoscope'],
+  notification: ['bell', 'bell-ring', 'mail', 'message-square'],
+  alert: ['bell', 'alert-triangle', 'alert-circle', 'info'],
+  warning: ['alert-triangle', 'alert-circle', 'shield-alert'],
+  error: ['alert-circle', 'x-circle', 'bug'],
+  success: ['check-circle', 'check', 'sparkles'],
+  delete: ['trash', 'x', 'eraser'],
+  settings: ['settings', 'sliders-horizontal', 'wrench'],
+  preferences: ['settings', 'sliders-horizontal'],
+  profile: ['user', 'user-circle', 'id-card'],
+  team: ['users', 'user-plus', 'building'],
+  share: ['share', 'send', 'external-link', 'link'],
+  download: ['download', 'arrow-down', 'folder-down'],
+  upload: ['upload', 'arrow-up', 'cloud'],
+  code: ['code', 'terminal', 'git-branch', 'brackets'],
+  git: ['git-branch', 'git-commit', 'git-pull-request', 'git-merge'],
+  email: ['mail', 'inbox', 'send'],
+  chat: ['message-square', 'message-circle', 'send'],
+  support: ['help-circle', 'life-buoy', 'message-square', 'mail'],
+  docs: ['book-open', 'file-text', 'library'],
+  search: ['search', 'compass', 'filter'],
+  ecommerce: ['shopping-cart', 'shopping-bag', 'package', 'tag', 'truck'],
+  shipping: ['truck', 'package', 'map-pin'],
+  calendar: ['calendar', 'clock', 'bell'],
+  dark: ['moon', 'sparkles', 'contrast'],
+  light: ['sun', 'brightness'],
 };
 
-export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
-  const data = loadCatalogData();
-  const q = typeof query === 'string' ? query.trim().toLowerCase() : '';
-  const cat = typeof category === 'string' ? category.trim().toLowerCase() : '';
-  const safeLimit = Math.max(1, Math.min(50, Number.isFinite(Number(limit)) ? Math.round(Number(limit)) : 20));
-  const tokens = q ? q.split(/[\s\-_]+/).filter(Boolean) : [];
+function expandSearchQuery(rawQuery) {
+  const trimmed = typeof rawQuery === 'string' ? rawQuery.trim() : '';
+  if (!trimmed) {
+    return { q: '', qSlug: '', tokens: [], synonyms: new Set() };
+  }
+
+  const emojiMapped = EMOJI_TO_SLUG[trimmed] ?? EMOJI_TO_SLUG[stripEmojiVariation(trimmed)];
+  const baseText = emojiMapped
+    ? emojiMapped
+    : trimmed
+        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+        .toLowerCase();
+
+  const q = baseText.replace(/\s+/g, ' ').trim();
+  const qSlug = q.replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+  const rawTokens = q ? q.split(/[\s\-_/]+/).filter(Boolean) : [];
+  const tokenSet = new Set(rawTokens);
+  for (const t of rawTokens) {
+    const stemmed = stemSearchToken(t);
+    if (stemmed !== t) tokenSet.add(stemmed);
+  }
+  const tokens = Array.from(tokenSet);
+
   const synonyms = new Set();
-  if (q && SEARCH_SYNONYMS[q]) {
+  if (qSlug && SLUG_ALIASES[qSlug]) synonyms.add(SLUG_ALIASES[qSlug]);
+  if (SEARCH_SYNONYMS[q]) {
     for (const s of SEARCH_SYNONYMS[q]) synonyms.add(s);
   }
   for (const t of tokens) {
+    if (SLUG_ALIASES[t]) synonyms.add(SLUG_ALIASES[t]);
     if (SEARCH_SYNONYMS[t]) {
       for (const s of SEARCH_SYNONYMS[t]) synonyms.add(s);
     }
   }
 
+  return { q, qSlug, tokens, synonyms };
+}
+
+export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
+  loadCatalogData();
+  const { q, qSlug, tokens, synonyms } = expandSearchQuery(query);
+  const cat = typeof category === 'string' ? category.trim().toLowerCase() : '';
+  const safeLimit = Math.max(1, Math.min(50, Number.isFinite(Number(limit)) ? Math.round(Number(limit)) : 20));
+
   const scored = [];
-  for (const item of data.icons) {
-    if (cat && cat !== 'all' && item.c.toLowerCase() !== cat) {
+  for (const entry of indexedCatalogEntries) {
+    const { item, nameLower: name, nameWords, nameWordSet, categoryLower, keywordsLower: keywords, keywordWordSet, haystack } = entry;
+    if (cat && cat !== 'all' && categoryLower !== cat) {
       continue;
     }
     if (!q) {
@@ -165,25 +520,25 @@ export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
       continue;
     }
 
-    const name = item.n.toLowerCase();
-    const nameWords = name.split('-');
-    const categoryLower = item.c.toLowerCase();
-    const keywords = (item.k ?? '').toLowerCase();
-    const haystack = `${name} ${keywords} ${categoryLower}`;
     let score = 0;
 
-    if (name === q || name === `brand-${q}` || name === `flag-${q}`) {
-      score = 120;
-    } else if (nameWords.includes(q)) {
+    if (name === q || name === qSlug) {
+      score = 130;
+    } else if (name === `brand-${qSlug}` || name === `flag-${qSlug}`) {
+      score = 118;
+    } else if (nameWordSet.has(q) || nameWordSet.has(qSlug)) {
       score = 90;
-    } else if (name.startsWith(`${q}-`)) {
+    } else if (name.startsWith(`${qSlug}-`)) {
       score = 75;
     } else if (tokens.length > 1 && tokens.every((t) => haystack.includes(t))) {
-      score = 60 + tokens.filter((t) => nameWords.includes(t)).length * 8;
-    } else if (q.length >= 3 && name.startsWith(q)) {
+      const exactNameWords = tokens.filter((t) => nameWordSet.has(t)).length;
+      score = 62 + exactNameWords * 10 + (name.includes(qSlug) ? 12 : 0);
+    } else if (qSlug.length >= 3 && name.startsWith(qSlug)) {
       score = 65;
-    } else if (q.length >= 3 && name.includes(q)) {
+    } else if (qSlug.length >= 3 && name.includes(qSlug)) {
       score = 45;
+    } else if (tokens.length === 1 && tokens[0].length >= 3 && nameWordSet.has(tokens[0])) {
+      score = 72;
     } else if (keywords.includes(q) && q.length >= 3) {
       score = 25;
     } else if (categoryLower.includes(q) && q.length >= 3) {
@@ -193,19 +548,32 @@ export function searchIcons({ query = '', category = '', limit = 20 } = {}) {
     for (const syn of synonyms) {
       let synScore = 0;
       if (name === syn) synScore = 58;
-      else if (nameWords.includes(syn)) synScore = 52;
-      else if (name.startsWith(syn)) synScore = 46;
+      else if (nameWordSet.has(syn)) synScore = 52;
+      else if (name.startsWith(`${syn}-`) || name.startsWith(syn)) synScore = 46;
       else if (name.includes(syn)) synScore = 35;
       if (synScore > score) score = synScore;
     }
 
-    if (score === 0 && q.length === 2 && keywords.split(/\s+/).includes(q)) {
+    if (score === 0 && tokens.length > 1) {
+      let partialHits = 0;
+      for (const t of tokens) {
+        if (t.length >= 3 && haystack.includes(t)) partialHits++;
+      }
+      if (partialHits > 0) {
+        score = Math.min(34, partialHits * 11);
+      }
+    }
+
+    if (score === 0 && q.length === 2 && keywordWordSet.has(q)) {
       score = 70;
     } else if (score === 0 && q.length <= 2 && name.includes(q)) {
       score = 10;
     }
 
     if (score > 0) {
+      if (nameWords.length > 0 && item.or) {
+        score += 2;
+      }
       scored.push({ item, score });
     }
   }
@@ -1019,8 +1387,24 @@ const SVG_ATTR_TO_JSX = {
   'clip-path': 'clipPath',
   'stop-color': 'stopColor',
   'stop-opacity': 'stopOpacity',
+  'flood-color': 'floodColor',
+  'flood-opacity': 'floodOpacity',
+  'lighting-color': 'lightingColor',
+  'color-interpolation-filters': 'colorInterpolationFilters',
+  'font-family': 'fontFamily',
+  'font-size': 'fontSize',
+  'font-weight': 'fontWeight',
+  'text-anchor': 'textAnchor',
+  'dominant-baseline': 'dominantBaseline',
+  'letter-spacing': 'letterSpacing',
+  'shape-rendering': 'shapeRendering',
+  'vector-effect': 'vectorEffect',
+  'gradient-units': 'gradientUnits',
+  'filter-units': 'filterUnits',
+  'std-deviation': 'stdDeviation',
   'xmlns:xlink': 'xmlnsXlink',
   'xlink:href': 'xlinkHref',
+  'xml:space': 'xmlSpace',
   class: 'className',
 };
 
@@ -1201,6 +1585,8 @@ ${templInner}
 
   if (safeFormat === 'flutter') {
     const templateSvg = cleanSvg
+      .replace(/'''/g, "\\'\\'\\'")
+      .replace(/\$/g, '\\$')
       .replace(/width="[^"]*"/, 'width="$size"')
       .replace(/height="[^"]*"/, 'height="$size"');
     return `import 'package:flutter/widgets.dart';

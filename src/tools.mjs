@@ -4,6 +4,7 @@ import {
   renderIconComponent,
   renderIconSvg,
   searchIcons,
+  suggestIconSlugs,
   SUPPORTED_COMPONENT_FORMATS,
   toPascalComponentName,
   toSnakeName,
@@ -20,13 +21,55 @@ import {
 } from './proClient.mjs';
 
 const STYLE_SET = new Set(ALL_ICON_STYLES);
+const STYLE_ALIASES = {
+  line: 'outline',
+  rounded: 'outline',
+  regular: 'outline',
+  default: 'outline',
+  fill: 'filled',
+  'ios-glass': 'glass',
+  'liquid-glass': 'glass',
+  'two-tone': 'twotone',
+  contrast: 'solid',
+};
 
-function normalizeStyle(rawStyle) {
+const FORMAT_SET = new Set(SUPPORTED_COMPONENT_FORMATS);
+const FORMAT_ALIASES = {
+  tsx: 'react',
+  jsx: 'react',
+  reactjs: 'react',
+  next: 'react',
+  nextjs: 'react',
+  vuejs: 'vue',
+  sveltekit: 'svelte',
+  leptos: 'rust-leptos',
+  rust: 'rust-leptos',
+  dioxus: 'rust-dioxus',
+  go: 'go-templ',
+  templ: 'go-templ',
+  golang: 'go-templ',
+  dart: 'flutter',
+  swiftui: 'swift',
+  ios: 'swift',
+  py: 'python',
+};
+
+export function normalizeStyle(rawStyle) {
   if (rawStyle === undefined || rawStyle === null || String(rawStyle).trim() === '') {
     return 'outline';
   }
   const s = String(rawStyle).trim().toLowerCase();
-  return STYLE_SET.has(s) ? s : null;
+  const canonical = STYLE_ALIASES[s] ?? s;
+  return STYLE_SET.has(canonical) ? canonical : null;
+}
+
+export function normalizeFormat(rawFormat) {
+  if (rawFormat === undefined || rawFormat === null || String(rawFormat).trim() === '') {
+    return 'react';
+  }
+  const f = String(rawFormat).trim().toLowerCase();
+  const canonical = FORMAT_ALIASES[f] ?? f;
+  return FORMAT_SET.has(canonical) ? canonical : null;
 }
 
 export function buildComponentFilename(slug, format = 'react') {
@@ -34,7 +77,7 @@ export function buildComponentFilename(slug, format = 'react') {
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, '-')
     .replace(/^-+|-+$/g, '') || 'icon';
-  const fmt = String(format ?? 'react').toLowerCase();
+  const fmt = normalizeFormat(format) ?? 'react';
   const pascal = toPascalComponentName(safeSlug);
   const snake = toSnakeName(safeSlug);
 
@@ -68,13 +111,13 @@ const RAW_TOOLS = [
   {
     name: 'search_icons',
     description:
-      'Search Linecut SVG icons by keyword, ticker, brand name, UI concept, or category (includes Studio Pro icons when LINECUT_API_KEY is configured and includePro is true).',
+      'Search Linecut SVG icons by keyword, emoji, ticker, brand name, UI concept, or category (includes Studio Pro icons when LINECUT_API_KEY is configured and includePro is true).',
     parameters: {
       type: 'object',
       properties: {
         query: {
           type: 'string',
-          description: 'Search keyword or stock ticker, e.g. "crown", "github", "arrow", "shield", "NVDA".',
+          description: 'Search keyword, alias, emoji, or stock ticker, e.g. "crown", "api key", "github", "NVDA".',
         },
         category: {
           type: 'string',
@@ -112,7 +155,7 @@ const RAW_TOOLS = [
       properties: {
         name: {
           type: 'string',
-          description: 'Icon slug from search_icons, e.g. "crown", "github", "arrow-right", "nvda".',
+          description: 'Icon slug (or camelCase/alias), e.g. "crown", "arrowRight", "github", "nvda".',
         },
         style: {
           type: 'string',
@@ -377,16 +420,89 @@ function buildProUpgradeError(detail) {
   return `${detail} Set LINECUT_API_KEY in your MCP environment using your Studio Pro license key from https://linecut.dev/?view=icons`;
 }
 
+function formatMissingIconError(iconName, { proHint = false } = {}) {
+  const suggestions = suggestIconSlugs(iconName, 5);
+  const suggestionNote = suggestions.length > 0 ? ` Did you mean: ${suggestions.join(', ')}?` : '';
+  if (proHint) {
+    return buildProUpgradeError(
+      `Icon "${iconName}" was not found in Free icons.${suggestionNote}`
+    );
+  }
+  return `Icon "${iconName}" was not found in Free icons.${suggestionNote} Try search_icons or browse https://linecut.dev/?view=icons`;
+}
+
+function requiresProApi(args, style, localIcon = undefined) {
+  return (
+    isProStyle(style) ||
+    localIcon === null ||
+    Boolean(args.secondaryColor) ||
+    args.family === 'soft-squircle'
+  );
+}
+
+function validateRenderOptions(args, { requireFormat = false } = {}) {
+  const style = normalizeStyle(args.style);
+  if (!style) {
+    return {
+      ok: false,
+      error: `Unsupported style "${args.style}". Allowed: ${ALL_ICON_STYLES.join(', ')}.`,
+    };
+  }
+  let format = 'svg';
+  if (requireFormat) {
+    format = normalizeFormat(args.format);
+    if (!format) {
+      return {
+        ok: false,
+        error: `Unsupported format "${args.format}". Allowed: ${SUPPORTED_COMPONENT_FORMATS.join(', ')}.`,
+      };
+    }
+  }
+  return { ok: true, style, format };
+}
+
 function dedupeSlugs(rawNames) {
   const seen = new Set();
   const uniqueNames = [];
   for (const raw of rawNames) {
-    const cleaned = String(raw ?? '').trim().toLowerCase();
-    if (!cleaned || seen.has(cleaned)) continue;
-    seen.add(cleaned);
-    uniqueNames.push(cleaned);
+    const trimmed = String(raw ?? '').trim();
+    const dedupeKey = trimmed.toLowerCase();
+    if (!dedupeKey || seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    uniqueNames.push(trimmed);
   }
   return uniqueNames;
+}
+
+function buildProRenderItem(slug, args, style) {
+  return {
+    name: slug,
+    style,
+    size: args.size,
+    strokeWidth: args.strokeWidth,
+    color: args.color,
+    secondaryColor: args.secondaryColor,
+    brandColorMode: args.brandColorMode,
+    family: args.family,
+  };
+}
+
+function renderLocalComponentRecord(icon, format, style, args) {
+  const code = renderIconComponent(icon, {
+    format,
+    style,
+    size: args.size,
+    strokeWidth: args.strokeWidth,
+    color: args.color,
+    brandColorMode: args.brandColorMode,
+  });
+  return {
+    name: icon.n,
+    category: icon.c,
+    componentName: toPascalComponentName(icon.n),
+    filename: buildComponentFilename(icon.n, format),
+    code,
+  };
 }
 
 export function executeTool(name, rawArgs = {}) {
@@ -413,86 +529,61 @@ export function executeTool(name, rawArgs = {}) {
     };
   }
 
-  if (name === 'get_icon_svg') {
+  if (name === 'get_icon_svg' || name === 'get_icon_component') {
+    const isComponent = name === 'get_icon_component';
     const iconName = String(args.name ?? '').trim();
-    const style = normalizeStyle(args.style);
-    if (!style) {
-      return {
-        ok: false,
-        error: `Unsupported style "${args.style}". Allowed: ${ALL_ICON_STYLES.join(', ')}.`,
-      };
-    }
-    if (isProStyle(style) || args.secondaryColor || args.family === 'soft-squircle') {
-      return {
-        ok: false,
-        error: buildProUpgradeError(`Style "${style}" requires Studio Pro (or executeToolAsync with LINECUT_API_KEY).`),
-      };
-    }
-    const icon = getIconByName(iconName);
-    if (!icon) {
-      return {
-        ok: false,
-        error: `Icon "${iconName}" was not found in Free icons. Try search_icons or browse https://linecut.dev/?view=icons`,
-      };
-    }
-    const svg = renderIconSvg(icon, {
-      style,
-      size: args.size,
-      strokeWidth: args.strokeWidth,
-      color: args.color,
-      brandColorMode: args.brandColorMode,
-    });
-    return {
-      ok: true,
-      data: {
-        name: icon.n,
-        category: icon.c,
-        style,
-        brandColorMode: args.brandColorMode === 'color' ? 'color' : 'mono',
-        svg,
-        editInStudioUrl: 'https://linecut.dev/?view=icons',
-      },
-    };
-  }
+    const opts = validateRenderOptions(args, { requireFormat: isComponent });
+    if (!opts.ok) return opts;
 
-  if (name === 'get_icon_component') {
-    const iconName = String(args.name ?? '').trim();
-    const style = normalizeStyle(args.style);
-    if (!style) {
+    const { style, format } = opts;
+    if (requiresProApi(args, style)) {
       return {
         ok: false,
-        error: `Unsupported style "${args.style}". Allowed: ${ALL_ICON_STYLES.join(', ')}.`,
+        error: buildProUpgradeError(
+          `Style "${style}" requires Studio Pro (or executeToolAsync with LINECUT_API_KEY).`
+        ),
       };
     }
-    if (isProStyle(style) || args.secondaryColor || args.family === 'soft-squircle') {
-      return {
-        ok: false,
-        error: buildProUpgradeError(`Style "${style}" requires Studio Pro (or executeToolAsync with LINECUT_API_KEY).`),
-      };
-    }
+
     const icon = getIconByName(iconName);
     if (!icon) {
+      return { ok: false, error: formatMissingIconError(iconName) };
+    }
+
+    if (!isComponent) {
       return {
-        ok: false,
-        error: `Icon "${iconName}" was not found in Free icons. Try search_icons or browse https://linecut.dev/?view=icons`,
+        ok: true,
+        data: {
+          name: icon.n,
+          category: icon.c,
+          style,
+          brandColorMode: args.brandColorMode === 'color' ? 'color' : 'mono',
+          svg: renderIconSvg(icon, {
+            style,
+            size: args.size,
+            strokeWidth: args.strokeWidth,
+            color: args.color,
+            brandColorMode: args.brandColorMode,
+          }),
+          editInStudioUrl: 'https://linecut.dev/?view=icons',
+        },
       };
     }
-    const format = String(args.format ?? 'react').trim().toLowerCase();
-    const code = renderIconComponent(icon, {
-      format,
-      style,
-      size: args.size,
-      strokeWidth: args.strokeWidth,
-      color: args.color,
-      brandColorMode: args.brandColorMode,
-    });
+
     return {
       ok: true,
       data: {
         name: icon.n,
         category: icon.c,
         format,
-        code,
+        code: renderIconComponent(icon, {
+          format,
+          style,
+          size: args.size,
+          strokeWidth: args.strokeWidth,
+          color: args.color,
+          brandColorMode: args.brandColorMode,
+        }),
       },
     };
   }
@@ -512,45 +603,32 @@ export function executeTool(name, rawArgs = {}) {
       };
     }
 
-    const rawFormat = String(args.format ?? 'react').trim().toLowerCase();
-    const format = SUPPORTED_COMPONENT_FORMATS.includes(rawFormat) ? rawFormat : 'react';
-    const style = normalizeStyle(args.style);
-    if (!style) {
+    const opts = validateRenderOptions(args, { requireFormat: true });
+    if (!opts.ok) return opts;
+    const { style, format } = opts;
+
+    if (requiresProApi(args, style)) {
       return {
         ok: false,
-        error: `Unsupported style "${args.style}". Allowed: ${ALL_ICON_STYLES.join(', ')}.`,
-      };
-    }
-    if (isProStyle(style) || args.secondaryColor || args.family === 'soft-squircle') {
-      return {
-        ok: false,
-        error: buildProUpgradeError(`Style "${style}" requires Studio Pro (or executeToolAsync with LINECUT_API_KEY).`),
+        error: buildProUpgradeError(
+          `Style "${style}" requires Studio Pro (or executeToolAsync with LINECUT_API_KEY).`
+        ),
       };
     }
 
     const icons = [];
     const missing = [];
+    const suggestions = {};
     for (const slug of uniqueNames) {
       const icon = getIconByName(slug);
       if (!icon) {
-        missing.push(slug);
+        const missingKey = slug.toLowerCase();
+        missing.push(missingKey);
+        const hint = suggestIconSlugs(slug, 3);
+        if (hint.length > 0) suggestions[missingKey] = hint;
         continue;
       }
-      const code = renderIconComponent(icon, {
-        format,
-        style,
-        size: args.size,
-        strokeWidth: args.strokeWidth,
-        color: args.color,
-        brandColorMode: args.brandColorMode,
-      });
-      icons.push({
-        name: icon.n,
-        category: icon.c,
-        componentName: toPascalComponentName(icon.n),
-        filename: buildComponentFilename(icon.n, format),
-        code,
-      });
+      icons.push(renderLocalComponentRecord(icon, format, style, args));
     }
 
     return {
@@ -561,6 +639,7 @@ export function executeTool(name, rawArgs = {}) {
         count: icons.length,
         icons,
         missing,
+        ...(Object.keys(suggestions).length > 0 ? { suggestions } : {}),
         fullStudioUrl: 'https://linecut.dev/?view=icons',
       },
     };
@@ -638,24 +717,18 @@ export async function executeToolAsync(name, rawArgs = {}) {
     return executeTool('search_icons', args);
   }
 
-  if (name === 'get_icon_svg') {
+  if (name === 'get_icon_svg' || name === 'get_icon_component') {
+    const isComponent = name === 'get_icon_component';
     const iconName = String(args.name ?? '').trim();
-    const style = normalizeStyle(args.style);
-    if (!style) {
-      return {
-        ok: false,
-        error: `Unsupported style "${args.style}". Allowed: ${ALL_ICON_STYLES.join(', ')}.`,
-      };
-    }
+    const opts = validateRenderOptions(args, { requireFormat: isComponent });
+    if (!opts.ok) return opts;
+
+    const { style, format } = opts;
     const localIcon = getIconByName(iconName);
-    const needsRemote =
-      isProStyle(style) ||
-      !localIcon ||
-      Boolean(args.secondaryColor) ||
-      args.family === 'soft-squircle';
+    const needsRemote = requiresProApi(args, style, localIcon);
 
     if (!needsRemote && localIcon) {
-      return executeTool('get_icon_svg', args);
+      return executeTool(name, args);
     }
 
     if (!hasProApiKey()) {
@@ -663,103 +736,37 @@ export async function executeToolAsync(name, rawArgs = {}) {
         ok: false,
         error: localIcon
           ? buildProUpgradeError(`Style "${style}" requires Studio Pro.`)
-          : buildProUpgradeError(`Icon "${iconName}" was not found in Free icons.`),
+          : formatMissingIconError(iconName, { proHint: true }),
       };
     }
 
     try {
       const apiRes = await renderProIcons([
-        {
-          name: localIcon?.n || iconName,
-          style,
-          size: args.size,
-          strokeWidth: args.strokeWidth,
-          color: args.color,
-          secondaryColor: args.secondaryColor,
-          brandColorMode: args.brandColorMode,
-          family: args.family,
-        },
+        buildProRenderItem(localIcon?.n || iconName, args, style),
       ]);
       const rendered = apiRes.results[0];
       if (!rendered) {
+        const hints = suggestIconSlugs(iconName, 5);
+        const hintNote = hints.length > 0 ? ` Try Free matches: ${hints.join(', ')}.` : '';
         return {
           ok: false,
-          error: `Icon "${iconName}" was not found in Free or Studio Pro catalogs.`,
+          error: `Icon "${iconName}" was not found in Free or Studio Pro catalogs.${hintNote}`,
         };
       }
-      return {
-        ok: true,
-        data: {
-          name: rendered.name,
-          category: rendered.category,
-          tier: rendered.tier,
-          style: rendered.style,
-          brandColorMode: args.brandColorMode === 'color' ? 'color' : 'mono',
-          svg: rendered.svg,
-          editInStudioUrl: 'https://linecut.dev/?view=icons',
-        },
-      };
-    } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
-    }
-  }
-
-  if (name === 'get_icon_component') {
-    const iconName = String(args.name ?? '').trim();
-    const style = normalizeStyle(args.style);
-    if (!style) {
-      return {
-        ok: false,
-        error: `Unsupported style "${args.style}". Allowed: ${ALL_ICON_STYLES.join(', ')}.`,
-      };
-    }
-    const rawFormat = String(args.format ?? 'react').trim().toLowerCase();
-    const format = SUPPORTED_COMPONENT_FORMATS.includes(rawFormat) ? rawFormat : 'react';
-    const localIcon = getIconByName(iconName);
-    const needsRemote =
-      isProStyle(style) ||
-      !localIcon ||
-      Boolean(args.secondaryColor) ||
-      args.family === 'soft-squircle';
-
-    if (!needsRemote && localIcon) {
-      return executeTool('get_icon_component', args);
-    }
-
-    if (!hasProApiKey()) {
-      return {
-        ok: false,
-        error: localIcon
-          ? buildProUpgradeError(`Style "${style}" requires Studio Pro.`)
-          : buildProUpgradeError(`Icon "${iconName}" was not found in Free icons.`),
-      };
-    }
-
-    try {
-      const apiRes = await renderProIcons([
-        {
-          name: localIcon?.n || iconName,
-          style,
-          size: args.size,
-          strokeWidth: args.strokeWidth,
-          color: args.color,
-          secondaryColor: args.secondaryColor,
-          brandColorMode: args.brandColorMode,
-          family: args.family,
-        },
-      ]);
-      const rendered = apiRes.results[0];
-      if (!rendered) {
+      if (!isComponent) {
         return {
-          ok: false,
-          error: `Icon "${iconName}" was not found in Free or Studio Pro catalogs.`,
+          ok: true,
+          data: {
+            name: rendered.name,
+            category: rendered.category,
+            tier: rendered.tier,
+            style: rendered.style,
+            brandColorMode: args.brandColorMode === 'color' ? 'color' : 'mono',
+            svg: rendered.svg,
+            editInStudioUrl: 'https://linecut.dev/?view=icons',
+          },
         };
       }
-      const code = wrapSvgAsComponent(rendered.svg, {
-        name: rendered.name,
-        format,
-        size: rendered.size ?? args.size,
-      });
       return {
         ok: true,
         data: {
@@ -768,7 +775,11 @@ export async function executeToolAsync(name, rawArgs = {}) {
           tier: rendered.tier,
           style: rendered.style,
           format,
-          code,
+          code: wrapSvgAsComponent(rendered.svg, {
+            name: rendered.name,
+            format,
+            size: rendered.size ?? args.size,
+          }),
         },
       };
     } catch (err) {
@@ -791,18 +802,11 @@ export async function executeToolAsync(name, rawArgs = {}) {
       };
     }
 
-    const rawFormat = String(args.format ?? 'react').trim().toLowerCase();
-    const format = SUPPORTED_COMPONENT_FORMATS.includes(rawFormat) ? rawFormat : 'react';
-    const style = normalizeStyle(args.style);
-    if (!style) {
-      return {
-        ok: false,
-        error: `Unsupported style "${args.style}". Allowed: ${ALL_ICON_STYLES.join(', ')}.`,
-      };
-    }
+    const opts = validateRenderOptions(args, { requireFormat: true });
+    if (!opts.ok) return opts;
+    const { style, format } = opts;
 
-    const forceRemoteAll =
-      isProStyle(style) || Boolean(args.secondaryColor) || args.family === 'soft-squircle';
+    const forceRemoteAll = requiresProApi(args, style);
     if (forceRemoteAll && !hasProApiKey()) {
       return {
         ok: false,
@@ -813,74 +817,62 @@ export async function executeToolAsync(name, rawArgs = {}) {
     const resolvedMap = new Map();
     const remoteQueue = [];
 
-    for (const slug of uniqueNames) {
-      const localIcon = forceRemoteAll ? null : getIconByName(slug);
-      if (localIcon) {
-        const code = renderIconComponent(localIcon, {
-          format,
-          style,
-          size: args.size,
-          strokeWidth: args.strokeWidth,
-          color: args.color,
-          brandColorMode: args.brandColorMode,
-        });
-        resolvedMap.set(slug, {
-          name: localIcon.n,
-          category: localIcon.c,
-          componentName: toPascalComponentName(localIcon.n),
-          filename: buildComponentFilename(localIcon.n, format),
-          code,
-        });
+    for (const rawSlug of uniqueNames) {
+      const localIcon = getIconByName(rawSlug);
+      if (localIcon && !forceRemoteAll) {
+        resolvedMap.set(rawSlug, renderLocalComponentRecord(localIcon, format, style, args));
       } else {
-        remoteQueue.push(slug);
+        remoteQueue.push({
+          rawSlug,
+          requestName: localIcon?.n || rawSlug.toLowerCase(),
+        });
       }
     }
 
     const missing = [];
+    const suggestions = {};
     if (remoteQueue.length > 0) {
       if (hasProApiKey()) {
         try {
           const apiRes = await renderProIcons(
-            remoteQueue.map((slug) => ({
-              name: slug,
-              style,
-              size: args.size,
-              strokeWidth: args.strokeWidth,
-              color: args.color,
-              secondaryColor: args.secondaryColor,
-              brandColorMode: args.brandColorMode,
-              family: args.family,
-            }))
+            remoteQueue.map((entry) => buildProRenderItem(entry.requestName, args, style))
           );
           const renderedByName = new Map();
           for (const item of apiRes.results) {
             renderedByName.set(String(item.name).toLowerCase(), item);
           }
-          for (const slug of remoteQueue) {
-            const rendered = renderedByName.get(slug);
+          for (const entry of remoteQueue) {
+            const rendered = renderedByName.get(entry.requestName);
             if (!rendered) {
-              missing.push(slug);
+              const missingKey = entry.rawSlug.toLowerCase();
+              missing.push(missingKey);
+              const hint = suggestIconSlugs(entry.rawSlug, 3);
+              if (hint.length > 0) suggestions[missingKey] = hint;
               continue;
             }
-            const code = wrapSvgAsComponent(rendered.svg, {
-              name: rendered.name,
-              format,
-              size: rendered.size ?? args.size,
-            });
-            resolvedMap.set(slug, {
+            resolvedMap.set(entry.rawSlug, {
               name: rendered.name,
               category: rendered.category,
               tier: rendered.tier,
               componentName: toPascalComponentName(rendered.name),
               filename: buildComponentFilename(rendered.name, format),
-              code,
+              code: wrapSvgAsComponent(rendered.svg, {
+                name: rendered.name,
+                format,
+                size: rendered.size ?? args.size,
+              }),
             });
           }
         } catch (err) {
           return { ok: false, error: err instanceof Error ? err.message : String(err) };
         }
       } else {
-        missing.push(...remoteQueue);
+        for (const entry of remoteQueue) {
+          const missingKey = entry.rawSlug.toLowerCase();
+          missing.push(missingKey);
+          const hint = suggestIconSlugs(entry.rawSlug, 3);
+          if (hint.length > 0) suggestions[missingKey] = hint;
+        }
       }
     }
 
@@ -898,6 +890,7 @@ export async function executeToolAsync(name, rawArgs = {}) {
         count: icons.length,
         icons,
         missing,
+        ...(Object.keys(suggestions).length > 0 ? { suggestions } : {}),
         fullStudioUrl: 'https://linecut.dev/?view=icons',
       },
     };

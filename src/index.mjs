@@ -7,6 +7,7 @@ export {
   renderIconSvg,
   resolveFreeIconGeometry,
   searchIcons,
+  suggestIconSlugs,
   SUPPORTED_COMPONENT_FORMATS,
   toPascalComponentName,
   wrapSvgAsComponent,

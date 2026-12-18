@@ -4,6 +4,7 @@ import {
   renderResolvedIconLayer,
   resolveFreeIconGeometry,
   sanitizeColor,
+  suggestIconSlugs,
 } from './catalog.mjs';
 
 export const SUPPORTED_LOGO_LAYOUTS = ['mark', 'lockup', 'badge', 'container', 'knockout'];
@@ -140,9 +141,11 @@ export function composeLogo({
 
   const primary = getIconByName(primaryName);
   if (!primary) {
+    const hints = suggestIconSlugs(primaryName, 4);
+    const hintText = hints.length > 0 ? ` Did you mean: ${hints.join(', ')}?` : '';
     return {
       ok: false,
-      error: `Primary icon "${primaryName}" was not found in Free icons. Try search_icons first.`,
+      error: `Primary icon "${primaryName}" was not found in Free icons.${hintText} Try search_icons first.`,
     };
   }
 
@@ -151,9 +154,11 @@ export function composeLogo({
   if (secondaryName) {
     secondary = getIconByName(secondaryName);
     if (!secondary) {
+      const hints = suggestIconSlugs(secondaryName, 4);
+      const hintText = hints.length > 0 ? ` Did you mean: ${hints.join(', ')}?` : '';
       return {
         ok: false,
-        error: `Secondary icon "${secondaryName}" was not found in Free icons. Try search_icons first.`,
+        error: `Secondary icon "${secondaryName}" was not found in Free icons.${hintText} Try search_icons first.`,
       };
     }
   }
@@ -272,7 +277,7 @@ export function composeLogo({
       style: safeStyle,
       legibility16px,
       iconsUsed,
-      attributionNotice: 'See CREDITS.md for bundled upstream icon licenses (Hugeicons/Tabler/Phosphor/Iconoir/Heroicons/Myna UI/Devicon/Skill Icons MIT, Lucide ISC, Solar CC BY 4.0, Simple Icons/SVG Logos CC0).',
+      attributionNotice: 'MIT server; see CREDITS.md for bundled icon licenses.',
     },
   };
 }

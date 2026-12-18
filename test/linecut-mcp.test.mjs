@@ -20,6 +20,8 @@ import {
   renderIconComponent,
   renderIconSvg,
   searchIcons,
+  suggestIconSlugs,
+  wrapSvgAsComponent,
 } from '../src/index.mjs';
 
 const ROOT_DIR = path.resolve(import.meta.dirname, '..');
@@ -69,10 +71,11 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     'SECURITY.md',
     'server.json',
     'package.json',
-    path.join('assets', 'banner.svg'),
-    path.join('assets', 'before-after.svg'),
-    path.join('assets', 'specimen.svg'),
-    path.join('assets', 'pro-showcase.svg'),
+    path.join('assets', 'hero-showcase.png'),
+    path.join('assets', 'real-world-showcase.png'),
+    path.join('assets', 'optical-craft-grid.png'),
+    path.join('assets', 'one-prompt-before-after.png'),
+    path.join('assets', 'studio-pro-showcase.png'),
     path.join('src', 'catalog.mjs'),
     path.join('src', 'solidCompiler.mjs'),
     path.join('src', 'fusion.mjs'),
@@ -97,8 +100,12 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
   ]);
   const bannedCompetitors = /\b(lucide|heroicons|font\s*awesome|hugeicons|figma|canva|kittl|windsurf)\b/i;
   const bannedUnlock = /\bunlock(s|ed)?\b/i;
+  const binaryExts = new Set(['.png']);
   for (const rel of filesToCheck) {
-    const content = fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8');
+    const absPath = path.join(ROOT_DIR, rel);
+    assert.ok(fs.existsSync(absPath), `Missing expected asset or source file: ${rel}`);
+    if (binaryExts.has(path.extname(rel))) continue;
+    const content = fs.readFileSync(absPath, 'utf8');
     assert.equal(/kokcheanchia/i.test(content), false, `Private email found in ${rel}`);
     assert.equal(/6,885|3,547|3,338/.test(content), false, `Hardcoded count found in ${rel}`);
     assert.equal(/windsurf/i.test(content), false, `Disallowed Windsurf reference in ${rel}`);
@@ -109,12 +116,26 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     assert.equal(content.includes('\u2014'), false, `Em-dash found in ${rel}`);
   }
 
-  for (const svgAsset of ['banner.svg', 'before-after.svg', 'specimen.svg', 'pro-showcase.svg']) {
-    const svgText = fs.readFileSync(path.join(ROOT_DIR, 'assets', svgAsset), 'utf8').trim();
-    assert.match(svgText, /^<svg[^>]*>.*<\/svg>$/s, `Invalid SVG asset: ${svgAsset}`);
+  const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  for (const pngAsset of [
+    'hero-showcase.png',
+    'real-world-showcase.png',
+    'optical-craft-grid.png',
+    'one-prompt-before-after.png',
+    'studio-pro-showcase.png',
+  ]) {
+    const buf = fs.readFileSync(path.join(ROOT_DIR, 'assets', pngAsset));
+    assert.ok(buf.subarray(0, 8).equals(PNG_SIG), `Invalid PNG signature: ${pngAsset}`);
+    assert.ok(buf.length > 20_000, `Unexpectedly tiny PNG showcase: ${pngAsset}`);
+  }
+  for (const oldSvg of ['banner.svg', 'before-after.svg', 'specimen.svg', 'pro-showcase.svg']) {
+    assert.equal(fs.existsSync(path.join(ROOT_DIR, 'assets', oldSvg)), false, `Stale SVG should be removed: ${oldSvg}`);
   }
 
   const readme = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');
+  assert.equal(/img\.shields\.io|for-the-badge/i.test(readme), false, 'README must not use Shields.io CTA badges');
+  assert.equal(/<a\b[^>]*>\s+<img\b/i.test(readme) || /<img\b[^>]*>\s+<\/a>/i.test(readme), false, 'README image links must not have inner whitespace that draws underline dots');
+  assert.equal(/\.(?:svg)["']/i.test(readme), false, 'README must reference new Retina PNG assets instead of deleted SVG banners');
   for (const section of [
     'MCP Server',
     'CLI',
@@ -747,4 +768,108 @@ test('LINECUT_API_KEY enables pro_status, Pro search, 12 styles, mixed batches, 
     else process.env.LINECUT_API_BASE = prevBase;
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('enhanced slug resolution, intent/emoji search, format/style aliases, Did-You-Mean hints, and Content-Length UTF-8 MCP framing', async () => {
+  // CamelCase, snake_case, suffix stripping, emoji & alias resolution
+  assert.equal(getIconByName('ArrowRight')?.n, 'arrow-right');
+  assert.equal(getIconByName('shopping_cart')?.n, 'shopping-cart');
+  assert.equal(getIconByName('HomeIcon')?.n, 'home');
+  assert.equal(getIconByName('cog')?.n, 'cog');
+  assert.equal(getIconByName('gear')?.n, 'settings');
+  assert.equal(getIconByName('checkmark')?.n, 'check');
+  assert.equal(getIconByName('preferences')?.n, 'settings');
+  assert.equal(getIconByName('🔥')?.n, 'flame');
+  assert.equal(getIconByName('🛡️')?.n, 'shield');
+
+  // Multi-word & emoji search accuracy
+  const cartSearch = searchIcons({ query: 'shopping cart', limit: 5 });
+  assert.equal(cartSearch.icons[0]?.name, 'shopping-cart');
+  const flameSearch = searchIcons({ query: '🔥', limit: 5 });
+  assert.equal(flameSearch.icons[0]?.name, 'flame');
+  assert.ok(suggestIconSlugs('setings', 5).includes('settings'));
+
+  // Style & format aliases + explicit unknown-format rejection
+  const tsxOut = executeTool('get_icon_component', { name: 'ArrowRight', format: 'tsx', style: 'line' });
+  assert.equal(tsxOut.ok, true);
+  assert.equal(tsxOut.data.name, 'arrow-right');
+  assert.equal(tsxOut.data.format, 'react');
+  assert.match(tsxOut.data.code, /export function ArrowRightIcon/);
+
+  const badFormat = executeTool('get_icon_component', { name: 'home', format: 'brainfuck' });
+  assert.equal(badFormat.ok, false);
+  assert.match(badFormat.error, /Unsupported format/i);
+
+  // Did-you-mean hints on typo
+  const typoOut = executeTool('get_icon_svg', { name: 'crovn' });
+  assert.equal(typoOut.ok, false);
+  assert.match(typoOut.error, /Did you mean:.*crown/i);
+  assert.match(typoOut.error, /https:\/\/linecut\.dev/);
+  const batchTypo = executeTool('batch_get_icons', { names: ['home', 'setings'] });
+  assert.equal(batchTypo.ok, true);
+  assert.ok(batchTypo.data.suggestions?.setings?.includes('settings'));
+
+  // Color attribute hardening & Glass JSX attr conversion
+  const unsafeColor = executeTool('get_icon_component', { name: 'crown', color: "red'; alert(1)" });
+  assert.equal(unsafeColor.ok, true);
+  assert.equal(unsafeColor.data.code.includes("alert(1)"), false);
+
+  const glassReact = wrapSvgAsComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"><g flood-color="#000" flood-opacity="0.3" shape-rendering="geometricPrecision"><path d="M4 4h16v16H4z"/></g></svg>',
+    { name: 'glass-box', format: 'react', size: 24 }
+  );
+  assert.match(glassReact, /floodColor="/);
+  assert.match(glassReact, /floodOpacity="/);
+  assert.match(glassReact, /shapeRendering="/);
+
+  // Prompts now permit valid Pro styles while still sanitizing shell payloads
+  const duotonePrompt = getPrompt('upgrade_project_icons', { style: 'duotone', framework: 'tsx' });
+  assert.equal(duotonePrompt.ok, true);
+  assert.match(duotonePrompt.data.messages[0].content.text, /uniform duotone visual system \(react\)/);
+
+  // CLI --key=value flags & --version
+  const verOut = execFileSync(process.execPath, [CLI_PATH, '--version'], { encoding: 'utf8' }).trim();
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+  assert.equal(verOut, pkg.version);
+  const eqFlagOut = execFileSync(
+    process.execPath,
+    [CLI_PATH, 'svg', 'HomeIcon', '--style=fill', '--size=30'],
+    { encoding: 'utf8' }
+  );
+  assert.match(eqFlagOut, /^<svg[^>]*width="30"/);
+
+  // Content-Length MCP framing with Content-Type before Content-Length and UTF-8 multi-byte emoji
+  const child = spawn(process.execPath, [CLI_PATH, 'mcp'], { stdio: ['pipe', 'pipe', 'pipe'] });
+  let framedStdout = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk) => {
+    framedStdout += chunk;
+  });
+
+  const rpcPayload = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 99,
+    method: 'tools/call',
+    params: { name: 'search_icons', arguments: { query: '🔥', limit: 3 } },
+  });
+  const byteLen = Buffer.byteLength(rpcPayload, 'utf8');
+  const framedMsg = `Content-Type: application/vscode-jsonrpc; charset=utf-8\r\nContent-Length: ${byteLen}\r\n\r\n${rpcPayload}`;
+  child.stdin.write(framedMsg);
+  child.stdin.end();
+
+  await new Promise((resolve, reject) => {
+    child.on('error', reject);
+    child.on('close', (code) => {
+      assert.equal(code, 0);
+      resolve();
+    });
+  });
+
+  assert.match(framedStdout, /^Content-Length: \d+\r\n\r\n/);
+  const jsonStart = framedStdout.indexOf('{');
+  const parsedReply = JSON.parse(framedStdout.slice(jsonStart));
+  assert.equal(parsedReply.id, 99);
+  assert.equal(parsedReply.result.isError, false);
+  const resultObj = JSON.parse(parsedReply.result.content[0].text);
+  assert.equal(resultObj.icons[0].name, 'flame');
 });

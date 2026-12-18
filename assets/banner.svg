@@ -1,50 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" fill="none">
-  <rect width="1200" height="320" rx="20" fill="#FCFCFA" stroke="#E2E3DE" stroke-width="2" />
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" fill="none">
+  <rect width="1200" height="340" rx="20" fill="#FAFAF8" stroke="#E2E3DE" stroke-width="2" />
   <defs>
-    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="1" cy="1" r="1" fill="#0A0A0A" fill-opacity="0.09" />
+    <pattern id="dotgrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#0A0A0A" fill-opacity="0.08" />
     </pattern>
   </defs>
-  <rect x="2" y="2" width="1196" height="316" rx="18" fill="url(#grid)" />
+  <rect x="2" y="2" width="1196" height="336" rx="18" fill="url(#dotgrid)" />
 
-  <!-- Official Linecut Logo Mark (matches LinecutLogo.tsx) -->
-  <svg x="72" y="74" width="48" height="48" viewBox="2 2 20 20" fill="none">
-    <path d="M2 2H19.4L2 19.4V2Z" fill="#0A0A0A" />
-    <path d="M22 4.6V22H4.6L22 4.6Z" fill="#0A0A0A" />
-  </svg>
+  <!-- Top Brand Header -->
+  <rect x="64" y="48" width="54" height="54" rx="13" fill="#FFFFFF" stroke="#E2E3DE" />
+  <image x="73" y="57" width="36" height="36" href="data:image/png;base64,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" />
 
-  <text x="148" y="88" fill="#6E6E6A" font-size="13" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" letter-spacing="2">
-    LINECUT.DEV · FREE MIT VECTOR ENGINE
+  <text x="134" y="69" fill="#6E6E6A" font-size="12" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" letter-spacing="1.6">
+    LINECUT.DEV · QA-VERIFIED ICON ENGINE (V1.5)
   </text>
-  <text x="148" y="122" fill="#0A0A0A" font-size="36" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" letter-spacing="-1">
+  <text x="134" y="100" fill="#0A0A0A" font-size="34" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" letter-spacing="-1.2">
     linecut-mcp
   </text>
 
-  <text x="72" y="176" fill="#2B2B29" font-size="22" font-weight="600" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-    The default SVG icon engine for developers and AI agents.
+  <!-- Value Prop Copy -->
+  <text x="64" y="152" fill="#0A0A0A" font-size="23" font-weight="700" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" letter-spacing="-0.5">
+    One unified icon system for apps &amp; AI coding agents.
   </text>
-  <text x="72" y="206" fill="#52524E" font-size="16" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
-    Pick, import, and design consistent MIT icons for React, Vue, Svelte, or raw SVG. Zero dependencies.
+  <text x="64" y="182" fill="#52524E" font-size="15.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    No hallucinated SVGs or mismatched weights. Pull 17,311+ free icons or all 12 Studio Pro
+  </text>
+  <text x="64" y="204" fill="#52524E" font-size="15.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    styles cleanly across React, Vue, Svelte, Rust, Go, Flutter, Swift, Python &amp; HTML.
   </text>
 
-  <!-- Clean Protocol & Capability Pills -->
-  <g transform="translate(72, 240)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" fill="#0A0A0A">
-    <rect x="0" y="0" width="68" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="34" y="18" text-anchor="middle">MCP</text>
+  <!-- Capability Pills -->
+  <g transform="translate(64, 240)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12" font-weight="600" fill="#0A0A0A">
+    <rect x="0" y="0" width="98" height="30" rx="15" fill="#0A0A0A" />
+    <text x="49" y="19" text-anchor="middle" fill="#FFFFFF">MCP + CLI</text>
 
-    <rect x="80" y="0" width="68" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="114" y="18" text-anchor="middle">CLI</text>
+    <rect x="108" y="0" width="126" height="30" rx="15" fill="#FFFFFF" stroke="#D8D8D4" />
+    <text x="171" y="19" text-anchor="middle">Batch add x25</text>
 
-    <rect x="160" y="0" width="124" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="222" y="18" text-anchor="middle">Tool Calling</text>
+    <rect x="244" y="0" width="134" height="30" rx="15" fill="#FFFFFF" stroke="#D8D8D4" />
+    <text x="311" y="19" text-anchor="middle">11 Code Targets</text>
 
-    <rect x="296" y="0" width="68" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="330" y="18" text-anchor="middle">ESM</text>
+    <rect x="388" y="0" width="120" height="30" rx="15" fill="#FFFFFF" stroke="#D8D8D4" />
+    <text x="448" y="19" text-anchor="middle">12 Pro Styles</text>
 
-    <rect x="376" y="0" width="104" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="428" y="18" text-anchor="middle">Zero Deps</text>
-
-    <rect x="492" y="0" width="114" height="28" rx="14" fill="#FFFFFF" stroke="#D8DAD3" />
-    <text x="549" y="18" text-anchor="middle">MIT License</text>
+    <rect x="518" y="0" width="98" height="30" rx="15" fill="#FFFFFF" stroke="#D8D8D4" />
+    <text x="567" y="19" text-anchor="middle">Zero Deps</text>
   </g>
+
+  <!-- Right Live System Preview Panel -->
+  <rect x="780" y="48" width="356" height="244" rx="16" fill="#FFFFFF" stroke="#E2E3DE" stroke-width="1.5" />
+  <text x="804" y="78" fill="#6E6E6A" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" letter-spacing="1.2">
+    24X24 OPTICAL GRID · 1.5PX STROKE
+  </text>
+
+  <!-- 4 crisp specimen tiles inside preview panel -->
+  <rect x="804" y="96" width="68" height="68" rx="12" fill="#FAFAF8" stroke="#E2E3DE" />
+  <svg x="824" y="116" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3 10.7C3 9.7 3.45 8.75 4.25 8.15L10.35 3.6C11.33 2.86 12.67 2.86 13.65 3.6L19.75 8.15C20.55 8.75 21 9.7 21 10.7V17.5C21 19.43 19.43 21 17.5 21H6.5C4.57 21 3 19.43 3 17.5V10.7Z" />
+  <path d="M9.5 20.75V15.5A1.5 1.5 0 0 1 11 14H13A1.5 1.5 0 0 1 14.5 15.5V20.75" />
+</svg>
+
+  <rect x="884" y="96" width="68" height="68" rx="12" fill="#FAFAF8" stroke="#E2E3DE" />
+  <svg x="904" y="116" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3.25 10.75A7.5 7.5 0 1 0 18.25 10.75A7.5 7.5 0 1 0 3.25 10.75Z" />
+  <path d="M16.05 16.05L20.75 20.75" />
+</svg>
+
+  <rect x="964" y="96" width="68" height="68" rx="12" fill="#FAFAF8" stroke="#E2E3DE" />
+  <svg x="984" y="116" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="#0A0A0A" aria-hidden="true">
+  <path d="M10 3.2 C10.4 7.4 12.6 9.6 16.8 10 C12.6 10.4 10.4 12.6 10 16.8 C9.6 12.6 7.4 10.4 3.2 10 C7.4 9.6 9.6 7.4 10 3.2 Z" />
+  <path d="M17.5 14 C17.8 16.2 18.8 17.2 21 17.5 C18.8 17.8 17.8 18.8 17.5 21 C17.2 18.8 16.2 17.8 14 17.5 C16.2 17.2 17.2 16.2 17.5 14 Z" />
+</svg>
+
+  <rect x="1044" y="96" width="68" height="68" rx="12" fill="#0A0A0A" />
+  <svg x="1064" y="116" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M3.75 7.5L7.5 12L12 5.75L16.5 12L20.25 7.5L18.75 17.25C18.6 18.25 17.75 19 16.75 19H7.25C6.25 19 5.4 18.25 5.25 17.25L3.75 7.5Z" />
+</svg>
+
+  <!-- CLI snippet pill at bottom of preview panel -->
+  <rect x="804" y="184" width="308" height="38" rx="9" fill="#F5F5F1" stroke="#E2E3DE" />
+  <text x="820" y="207" fill="#0A0A0A" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+    $ npx -y linecut-mcp add home search
+  </text>
+
+  <text x="804" y="252" fill="#52524E" font-size="12.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    Deterministic outputs across MCP, CLI &amp; ESM
+  </text>
+  <text x="804" y="272" fill="#6E6E6A" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">
+    Free MIT Core + LINECUT_API_KEY Studio Pro
+  </text>
 </svg>

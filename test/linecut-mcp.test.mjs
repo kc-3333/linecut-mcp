@@ -70,6 +70,9 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     'server.json',
     'package.json',
     path.join('assets', 'banner.svg'),
+    path.join('assets', 'before-after.svg'),
+    path.join('assets', 'specimen.svg'),
+    path.join('assets', 'pro-showcase.svg'),
     path.join('src', 'catalog.mjs'),
     path.join('src', 'solidCompiler.mjs'),
     path.join('src', 'fusion.mjs'),
@@ -106,7 +109,7 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     assert.equal(content.includes('\u2014'), false, `Em-dash found in ${rel}`);
   }
 
-  for (const svgAsset of ['banner.svg', 'specimen.svg']) {
+  for (const svgAsset of ['banner.svg', 'before-after.svg', 'specimen.svg', 'pro-showcase.svg']) {
     const svgText = fs.readFileSync(path.join(ROOT_DIR, 'assets', svgAsset), 'utf8').trim();
     assert.match(svgText, /^<svg[^>]*>.*<\/svg>$/s, `Invalid SVG asset: ${svgAsset}`);
   }

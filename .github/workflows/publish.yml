@@ -1,0 +1,37 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Ensure npm supports Trusted Publishing (>= 11.5.1)
+        run: |
+          npm --version
+          node -e "const { execSync } = require('node:child_process'); const [M, m, p] = execSync('npm --version').toString().trim().split('.').map(Number); if (M < 11 || (M === 11 && m < 5) || (M === 11 && m === 5 && p < 1)) { execSync('npm install -g npm@latest', { stdio: 'inherit' }); }"
+          npm --version
+
+      - name: Verify package version matches tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          node -e "const v = require('./package.json').version; const tag = process.env.GITHUB_REF_NAME; if ('v' + v !== tag) { console.error('Tag', tag, 'does not match package.json version', v); process.exit(1); } console.log('Matched tag', tag);"
+
+      - name: Run test suite
+        run: node --test test/linecut-mcp.test.mjs
+
+      - name: Publish to npm via Trusted Publishing (OIDC)
+        run: npm publish --provenance --access public

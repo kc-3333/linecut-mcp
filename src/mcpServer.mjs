@@ -203,28 +203,88 @@ export function startMcpServer() {
       });
   };
 
+  const MAX_BUFFER_BYTES = 10 * 1024 * 1024;
+  const DOUBLE_CRLF = Buffer.from('\r\n\r\n');
+  const DOUBLE_LF = Buffer.from('\n\n');
+
   const processBuffer = () => {
     while (buffer.length > 0) {
-      const asText = buffer.toString('utf8');
-      if (asText.startsWith('Content-Length:')) {
-        const sepIdx = asText.indexOf('\r\n\r\n');
-        const altSepIdx = sepIdx === -1 ? asText.indexOf('\n\n') : -1;
-        const headerEnd = sepIdx !== -1 ? sepIdx : altSepIdx;
-        const sepLen = sepIdx !== -1 ? 4 : 2;
-        if (headerEnd === -1) return;
+      if (buffer.length > MAX_BUFFER_BYTES) {
+        buffer = Buffer.alloc(0);
+        writeJsonRpc(
+          {
+            jsonrpc: '2.0',
+            id: null,
+            error: { code: -32700, message: 'Message exceeded maximum buffer limit.' },
+          },
+          false
+        );
+        return;
+      }
 
-        const header = asText.slice(0, headerEnd);
-        const match = /Content-Length:\s*(\d+)/i.exec(header);
-        if (!match) {
-          buffer = Buffer.alloc(0);
+      // Skip leading blank lines or whitespace before deciding framed header vs NDJSON line
+      let leadingOffset = 0;
+      while (
+        leadingOffset < buffer.length &&
+        (buffer[leadingOffset] === 0x20 ||
+          buffer[leadingOffset] === 0x09 ||
+          buffer[leadingOffset] === 0x0d ||
+          buffer[leadingOffset] === 0x0a)
+      ) {
+        leadingOffset++;
+      }
+      if (leadingOffset > 0) {
+        buffer = buffer.subarray(leadingOffset);
+      }
+      if (buffer.length === 0) return;
+
+      const firstByte = buffer[0];
+      const looksLikeJson = firstByte === 0x7b || firstByte === 0x5b; // '{' or '['
+
+      if (!looksLikeJson) {
+        const crlfIdx = buffer.indexOf(DOUBLE_CRLF);
+        const lfIdx = buffer.indexOf(DOUBLE_LF);
+        let headerEnd = -1;
+        let sepLen = 0;
+        if (crlfIdx !== -1 && (lfIdx === -1 || crlfIdx < lfIdx)) {
+          headerEnd = crlfIdx;
+          sepLen = 4;
+        } else if (lfIdx !== -1) {
+          headerEnd = lfIdx;
+          sepLen = 2;
+        }
+
+        if (headerEnd === -1) {
+          // Wait for more bytes unless a single line clearly isn't an HTTP header
+          const firstNl = buffer.indexOf(0x0a);
+          if (firstNl !== -1 && !buffer.subarray(0, firstNl).toString('utf8').includes(':')) {
+            buffer = buffer.subarray(firstNl + 1);
+            continue;
+          }
           return;
         }
-        const contentLen = Number(match[1]);
-        const headerBytes = Buffer.byteLength(header, 'utf8') + sepLen;
-        if (buffer.length < headerBytes + contentLen) return;
 
-        const bodyBuf = buffer.subarray(headerBytes, headerBytes + contentLen);
-        buffer = buffer.subarray(headerBytes + contentLen);
+        const header = buffer.subarray(0, headerEnd).toString('utf8');
+        const match = /^Content-Length:\s*(\d+)\s*$/im.exec(header);
+        if (!match) {
+          buffer = buffer.subarray(headerEnd + sepLen);
+          writeJsonRpc(
+            {
+              jsonrpc: '2.0',
+              id: null,
+              error: { code: -32700, message: 'Missing or invalid Content-Length header.' },
+            },
+            true
+          );
+          continue;
+        }
+
+        const contentLen = Number(match[1]);
+        const payloadStart = headerEnd + sepLen;
+        if (buffer.length < payloadStart + contentLen) return;
+
+        const bodyBuf = buffer.subarray(payloadStart, payloadStart + contentLen);
+        buffer = buffer.subarray(payloadStart + contentLen);
 
         try {
           const parsed = JSON.parse(bodyBuf.toString('utf8'));
@@ -242,7 +302,7 @@ export function startMcpServer() {
         continue;
       }
 
-      const newlineIdx = buffer.indexOf('\n');
+      const newlineIdx = buffer.indexOf(0x0a);
       if (newlineIdx === -1) return;
 
       const line = buffer.subarray(0, newlineIdx).toString('utf8').trim();

@@ -1,3 +1,7 @@
+import { ALL_ICON_STYLES } from './proClient.mjs';
+import { SUPPORTED_COMPONENT_FORMATS } from './catalog.mjs';
+import { normalizeFormat, normalizeStyle } from './tools.mjs';
+
 const DOMAIN_ICON_SETS = {
   saas: [
     'home',
@@ -75,32 +79,20 @@ const DOMAIN_ICON_SETS = {
   ],
 };
 
-const ALLOWED_STYLES = new Set(['outline', 'filled']);
-const ALLOWED_FRAMEWORKS = new Set([
-  'react',
-  'vue',
-  'svelte',
-  'rust-leptos',
-  'rust-dioxus',
-  'go-templ',
-  'flutter',
-  'swift',
-  'python',
-  'html',
-  'svg',
-]);
-
 function sanitizeStyle(value, fallback = 'outline') {
   if (typeof value !== 'string') return fallback;
-  const normalized = value.trim().toLowerCase();
-  return ALLOWED_STYLES.has(normalized) ? normalized : fallback;
+  const resolved = normalizeStyle(value);
+  return resolved && ALLOWED_STYLE_SET.has(resolved) ? resolved : fallback;
 }
 
 function sanitizeFramework(value, fallback = 'react') {
   if (typeof value !== 'string') return fallback;
-  const normalized = value.trim().toLowerCase();
-  return ALLOWED_FRAMEWORKS.has(normalized) ? normalized : fallback;
+  const resolved = normalizeFormat(value);
+  return resolved && ALLOWED_FRAMEWORK_SET.has(resolved) ? resolved : fallback;
 }
+
+const ALLOWED_STYLE_SET = new Set(ALL_ICON_STYLES);
+const ALLOWED_FRAMEWORK_SET = new Set(SUPPORTED_COMPONENT_FORMATS);
 
 function sanitizeSafeDir(value, fallback = 'src/components/icons') {
   if (typeof value !== 'string') return fallback;

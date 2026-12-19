@@ -135,7 +135,7 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
   const readme = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');
   assert.equal(/img\.shields\.io|for-the-badge/i.test(readme), false, 'README must not use Shields.io CTA badges');
   assert.equal(/<a\b[^>]*>\s+<img\b/i.test(readme) || /<img\b[^>]*>\s+<\/a>/i.test(readme), false, 'README image links must not have inner whitespace that draws underline dots');
-  assert.equal(/\.(?:svg)["']/i.test(readme), false, 'README must reference new Retina PNG assets instead of deleted SVG banners');
+  assert.equal(/\.\/assets\/[^"'\s)]+\.svg(?:["'\s)]|$)/i.test(readme), false, 'README must reference new Retina PNG assets instead of deleted SVG banners');
   for (const section of [
     'MCP Server',
     'CLI',

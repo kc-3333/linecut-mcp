@@ -199,44 +199,86 @@ export function composeLogo({
   const defsBlocks = [];
   const layers = [];
 
-  if (resolvedLayout === 'container' || resolvedLayout === 'knockout') {
-    layers.push(`  <rect x="8" y="8" width="112" height="112" rx="26" fill="${escapeXmlAttr(safeBg)}" />`);
-  } else if (resolvedLayout === 'badge') {
-    layers.push(`  <circle cx="64" cy="64" r="56" fill="${escapeXmlAttr(safeBg)}" />`);
-  }
-
   const pScale = (resolvedLayout === 'mark' || resolvedLayout === 'lockup' ? 88 : 64) / primaryResolved.viewBoxSize;
   const pTargetSize = primaryResolved.viewBoxSize * pScale;
   const pOffset = (markBox - pTargetSize) / 2;
 
-  if (secondaryResolved) {
-    const mainScale = (resolvedLayout === 'mark' || resolvedLayout === 'lockup' ? 76 : 56) / primaryResolved.viewBoxSize;
-    const mainTarget = primaryResolved.viewBoxSize * mainScale;
-    const mainOffset = (markBox - mainTarget) / 2 - 4;
-    const priLayer = renderResolvedIconLayer(primaryResolved, markInk, {
-      transform: `translate(${mainOffset.toFixed(2)} ${mainOffset.toFixed(2)}) scale(${mainScale.toFixed(4)})`,
-      maskId: 'lc-compose-pri',
-    });
-    if (priLayer.defs) defsBlocks.push(priLayer.defs);
-    layers.push(priLayer.group);
-
-    const badgeBg = resolvedLayout === 'mark' || resolvedLayout === 'lockup' ? '#FFFFFF' : safeBg;
-    layers.push(`  <circle cx="92" cy="92" r="22" fill="${escapeXmlAttr(badgeBg)}" />`);
-    const sScale = 28 / secondaryResolved.viewBoxSize;
-    const sOffset = 92 - 14;
-    const secLayer = renderResolvedIconLayer(secondaryResolved, safeAccent, {
-      transform: `translate(${sOffset.toFixed(2)} ${sOffset.toFixed(2)}) scale(${sScale.toFixed(4)})`,
-      maskId: 'lc-compose-sec',
-    });
-    if (secLayer.defs) defsBlocks.push(secLayer.defs);
-    layers.push(secLayer.group);
+  if (resolvedLayout === 'knockout') {
+    const kDefs = [];
+    const kCutouts = [];
+    if (secondaryResolved) {
+      const mainScale = 56 / primaryResolved.viewBoxSize;
+      const mainTarget = primaryResolved.viewBoxSize * mainScale;
+      const mainOffset = (markBox - mainTarget) / 2 - 4;
+      const priLayer = renderResolvedIconLayer(primaryResolved, '#000000', {
+        transform: `translate(${mainOffset.toFixed(2)} ${mainOffset.toFixed(2)}) scale(${mainScale.toFixed(4)})`,
+        maskId: 'lc-compose-pri',
+      });
+      if (priLayer.defs) kDefs.push(priLayer.defs);
+      kCutouts.push(priLayer.group);
+      kCutouts.push('    <circle cx="92" cy="92" r="22" fill="#000000" />');
+      const sScale = 28 / secondaryResolved.viewBoxSize;
+      const sOffset = 92 - 14;
+      const secLayer = renderResolvedIconLayer(secondaryResolved, safeAccent, {
+        transform: `translate(${sOffset.toFixed(2)} ${sOffset.toFixed(2)}) scale(${sScale.toFixed(4)})`,
+        maskId: 'lc-compose-sec',
+      });
+      if (secLayer.defs) defsBlocks.push(secLayer.defs);
+      defsBlocks.push(
+        ...kDefs,
+        `  <mask id="lc-compose-knockout">\n    <rect x="0" y="0" width="${markBox}" height="${markBox}" fill="#FFFFFF" />\n${kCutouts.join('\n')}\n  </mask>`
+      );
+      layers.push(`  <rect x="8" y="8" width="112" height="112" rx="26" fill="${escapeXmlAttr(safeBg)}" mask="url(#lc-compose-knockout)" />`);
+      layers.push(secLayer.group);
+    } else {
+      const priLayer = renderResolvedIconLayer(primaryResolved, '#000000', {
+        transform: `translate(${pOffset.toFixed(2)} ${pOffset.toFixed(2)}) scale(${pScale.toFixed(4)})`,
+        maskId: 'lc-compose-pri',
+      });
+      if (priLayer.defs) kDefs.push(priLayer.defs);
+      defsBlocks.push(
+        ...kDefs,
+        `  <mask id="lc-compose-knockout">\n    <rect x="0" y="0" width="${markBox}" height="${markBox}" fill="#FFFFFF" />\n${priLayer.group}\n  </mask>`
+      );
+      layers.push(`  <rect x="8" y="8" width="112" height="112" rx="26" fill="${escapeXmlAttr(safeBg)}" mask="url(#lc-compose-knockout)" />`);
+    }
   } else {
-    const priLayer = renderResolvedIconLayer(primaryResolved, markInk, {
-      transform: `translate(${pOffset.toFixed(2)} ${pOffset.toFixed(2)}) scale(${pScale.toFixed(4)})`,
-      maskId: 'lc-compose-pri',
-    });
-    if (priLayer.defs) defsBlocks.push(priLayer.defs);
-    layers.push(priLayer.group);
+    if (resolvedLayout === 'container') {
+      layers.push(`  <rect x="8" y="8" width="112" height="112" rx="26" fill="${escapeXmlAttr(safeBg)}" />`);
+    } else if (resolvedLayout === 'badge') {
+      layers.push(`  <circle cx="64" cy="64" r="56" fill="${escapeXmlAttr(safeBg)}" />`);
+    }
+
+    if (secondaryResolved) {
+      const mainScale = (resolvedLayout === 'mark' || resolvedLayout === 'lockup' ? 76 : 56) / primaryResolved.viewBoxSize;
+      const mainTarget = primaryResolved.viewBoxSize * mainScale;
+      const mainOffset = (markBox - mainTarget) / 2 - 4;
+      const priLayer = renderResolvedIconLayer(primaryResolved, markInk, {
+        transform: `translate(${mainOffset.toFixed(2)} ${mainOffset.toFixed(2)}) scale(${mainScale.toFixed(4)})`,
+        maskId: 'lc-compose-pri',
+      });
+      if (priLayer.defs) defsBlocks.push(priLayer.defs);
+      defsBlocks.push(
+        `  <mask id="lc-compose-sec-cut">\n    <rect x="0" y="0" width="${markBox}" height="${markBox}" fill="#FFFFFF" />\n    <circle cx="92" cy="92" r="22" fill="#000000" />\n  </mask>`
+      );
+      layers.push(`  <g mask="url(#lc-compose-sec-cut)">\n${priLayer.group}\n  </g>`);
+
+      const sScale = 28 / secondaryResolved.viewBoxSize;
+      const sOffset = 92 - 14;
+      const secLayer = renderResolvedIconLayer(secondaryResolved, safeAccent, {
+        transform: `translate(${sOffset.toFixed(2)} ${sOffset.toFixed(2)}) scale(${sScale.toFixed(4)})`,
+        maskId: 'lc-compose-sec',
+      });
+      if (secLayer.defs) defsBlocks.push(secLayer.defs);
+      layers.push(secLayer.group);
+    } else {
+      const priLayer = renderResolvedIconLayer(primaryResolved, markInk, {
+        transform: `translate(${pOffset.toFixed(2)} ${pOffset.toFixed(2)}) scale(${pScale.toFixed(4)})`,
+        maskId: 'lc-compose-pri',
+      });
+      if (priLayer.defs) defsBlocks.push(priLayer.defs);
+      layers.push(priLayer.group);
+    }
   }
 
   let vbWidth = markBox;
@@ -250,7 +292,9 @@ export function composeLogo({
     );
   }
 
-  const allChildren = [...defsBlocks, ...layers].join('\n');
+  const unwrapDefs = (block) => block.replace(/^\s*<defs>\s*|\s*<\/defs>\s*$/g, '');
+  const defsTag = defsBlocks.length > 0 ? `  <defs>\n${defsBlocks.map(unwrapDefs).join('\n')}\n  </defs>` : '';
+  const allChildren = [defsTag, ...layers].filter(Boolean).join('\n');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthAttr}" height="${safeSize}" viewBox="0 0 ${vbWidth} ${markBox}" role="img" aria-label="${escapeXmlAttr(cleanBrand || primary.n)}">\n${allChildren}\n</svg>`;
 
   const proofSheetUrl = buildProofSheetUrl({

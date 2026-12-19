@@ -267,7 +267,11 @@ async function main() {
       } else {
         process.stdout.write(`Added ${res.data.count} icon(s) to ${outDir}\n`);
         if (res.data.missing.length > 0) {
-          process.stderr.write(`Skipped unknown slug(s): ${res.data.missing.join(', ')}\n`);
+          const formatted = res.data.missing.map((slug) => {
+            const hints = res.data.suggestions?.[slug];
+            return hints && hints.length > 0 ? `${slug} (did you mean: ${hints.join(', ')}?)` : slug;
+          });
+          process.stderr.write(`Skipped unknown slug(s): ${formatted.join('; ')}\n`);
         }
       }
     } else if (flags.json) {
@@ -277,6 +281,13 @@ async function main() {
         .map((item) => `// --- ${item.filename} ---\n${item.code}`)
         .join('\n');
       process.stdout.write(combined);
+      if (res.data.missing.length > 0) {
+        const formatted = res.data.missing.map((slug) => {
+          const hints = res.data.suggestions?.[slug];
+          return hints && hints.length > 0 ? `${slug} (did you mean: ${hints.join(', ')}?)` : slug;
+        });
+        process.stderr.write(`Skipped unknown slug(s): ${formatted.join('; ')}\n`);
+      }
     }
     return;
   }

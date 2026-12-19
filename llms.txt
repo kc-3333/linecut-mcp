@@ -26,6 +26,6 @@
 - `./data/free-icons.json` (clean v9 Free JSON catalog, `outline` + `<mask>` `filled` + optional `cp` official brand colors)
 
 ## Custom Icon Design Studio & Pro Library
-- Optional Studio Pro API key (`LINECUT_API_KEY`): add to MCP env to use all 12 coordinated styles (`utility`, `sharp`, `thin`, `bold`, `duotone`, `bulk`, `twotone`, `solid`, `glass`, `pixel`) and Pro collections directly inside MCP and CLI (`0` extra requests when unset).
+- Optional Studio Pro API key (`LINECUT_API_KEY`): add to MCP env to use all 12 coordinated styles (`outline`, `utility`, `sharp`, `thin`, `bold`, `filled`, `duotone`, `bulk`, `twotone`, `solid`, `glass`, `pixel`) and Pro collections directly inside MCP and CLI (`0` extra requests when unset).
 - Browser Studio & Pro Library: https://linecut.dev
 - Contact: support@linecut.dev

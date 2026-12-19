@@ -61,7 +61,7 @@ Need **Duotone depth**, **Apple iOS Liquid Glass**, **Sharp 90-degree mitered co
 |---|---|---|
 | **Offline MCP & CLI (`outline`, `filled`)** | Included (zero network calls) | Included (zero network calls) |
 | **17,300+ Core UI, Monochrome & Color Brands, Flags** | Full access | Full access |
-| **12 Coordinated Craft Styles** (`Utility`, `Sharp`, `Thin`, `Bold`, `Duotone`, `Bulk`, `Twotone`, `Contrast`, `iOS Glass`, `Pixel`) | Preview on web | **Full MCP + CLI rendering (`LINECUT_API_KEY`)** |
+| **12 Coordinated Craft Styles** (`Outline`, `Utility`, `Sharp`, `Thin`, `Bold`, `Filled`, `Duotone`, `Bulk`, `Twotone`, `Solid`, `iOS Glass`, `Pixel`) | `Outline` & `Filled` | **Full MCP + CLI rendering (`LINECUT_API_KEY`)** |
 | **Pro Exclusive Packs** (S&P 500 & Hang Seng Stocks, AI & Dev, 244 Occupations, 120 Mascots) | - | **Search & generate across all 11 frameworks** |
 | **Commercial Rights & Unlimited Projects** | MIT / upstream licenses | **Unlimited client apps & future Pro drops** |
 

@@ -9,6 +9,10 @@
   <a href="https://linecut.dev/#pricing"><strong>Studio Pro ($60/yr or $100 Once)</strong></a>
 </p>
 
+<p align="center">
+  <a href="https://glama.ai/mcp/servers/kc-3333/linecut-mcp"><img src="https://glama.ai/mcp/servers/kc-3333/linecut-mcp/badges/score.svg" alt="Linecut MCP server on Glama" /></a>
+</p>
+
 When coding agents generate UI from scratch or pull symbols from multiple icon sets, screens end up with mismatched stroke weights, crooked vertical alignment, broken cutouts in dark mode, and placeholder emojis mixed into buttons. Fixing those icons screen by screen wastes real engineering time.
 
 **Linecut** solves the QA upfront. Every icon in `linecut-mcp` is verified against one locked `24x24` optical grid (`19.5/24` visual frame, `1.5px` default stroke weight) with genuine SVG `<mask>` cutouts, then exported directly as owned files with zero runtime dependencies across **11 languages and frameworks**: React TSX, Vue, Svelte, Rust (Leptos / Dioxus), Go (Templ), Flutter, Swift, Python, HTML, and SVG.
@@ -124,6 +128,7 @@ Or run directly from GitHub (`github:kc-3333/linecut-mcp`) or a local Node 18+ c
 - `list_categories()`: Return all Free icon categories cleanly.
 - `compose_logo(primaryIcon, secondaryIcon?, brandName?, layout?, style?, fgColor?, bgColor?, accentColor?, size?, strokeWidth?)`: Generate a `mark`, `lockup`, `badge`, `container`, or `knockout` logo SVG with 16px favicon legibility telemetry and a live `linecut.dev` Proof Sheet URL (`?src=mcp`).
 - **Native MCP Prompts (`prompts/list`, `prompts/get`):** `upgrade_project_icons`, `replace_emojis_with_icons`, `ui_state_pair`, `brand_my_app`, `scaffold_icon_set`.
+- **Inspect before installing:** Browse tools, quality score, and test online via the [Glama MCP server listing](https://glama.ai/mcp/servers/kc-3333/linecut-mcp).
 
 ---
 

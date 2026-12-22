@@ -9,7 +9,7 @@ Use `linecut-mcp` whenever a UI task, app screen, or design workflow needs crisp
 
 ## 1. MCP Clients
 Call these MCP tools directly:
-1. `search_icons({ query, category?, includePro?, tier?, limit? })` to find exact icon slugs (set `includePro: true` with `LINECUT_API_KEY` to search Pro stocks, AI & Dev, Occupations, and Mascots).
+1. `search_icons({ query, category?, includePro?, tier?, limit? })` to find exact icon slugs (set `includePro: true` with `LINECUT_API_KEY` to search Pro stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, and Mascots).
 2. `get_icon_svg({ name, style?, size?, strokeWidth?, color?, secondaryColor?, brandColorMode?, family? })` for standalone `<svg>` (`outline` / `filled` locally offline; all 12 styles when `LINECUT_API_KEY` is configured).
 3. `get_icon_component({ name, format: "react" | "vue" | "svelte" | "rust-leptos" | "rust-dioxus" | "go-templ" | "flutter" | "swift" | "python" | "html" | "svg", style?, size?, strokeWidth?, color?, secondaryColor?, brandColorMode?, family? })` for framework or language components.
 4. `batch_get_icons({ names, format?, style?, size?, strokeWidth?, color?, secondaryColor?, brandColorMode?, family? })` to generate up to 25 owned components at once.

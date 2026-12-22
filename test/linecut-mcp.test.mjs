@@ -42,6 +42,8 @@ test('free-icons.json strictly excludes Pro icons, Pro categories, and Pro duoto
     'Occupations',
     'Mascots',
     'Pixel',
+    'Trading & Charting',
+    'Global Signature Foods',
   ]);
 
   for (const cat of catalog.categories) {
@@ -872,4 +874,33 @@ test('enhanced slug resolution, intent/emoji search, format/style aliases, Did-Y
   assert.equal(parsedReply.result.isError, false);
   const resultObj = JSON.parse(parsedReply.result.content[0].text);
   assert.equal(resultObj.icons[0].name, 'flame');
+});
+
+test('v1.6.0 catalog includes Road Signs, Plant & Fungi Taxonomy, and v10 originals', () => {
+  const cats = listCategories();
+  assert.ok(
+    cats.some((c) => c.name === 'Road Signs & Speed Limits' && c.count === 238),
+    'Expected Road Signs & Speed Limits category with 238 icons'
+  );
+  assert.ok(
+    cats.some((c) => c.name === 'Plant & Fungi Taxonomy' && c.count === 120),
+    'Expected Plant & Fungi Taxonomy category with 120 icons'
+  );
+
+  assert.ok(getIconByName('menu-alt'), 'Expected menu-alt v10 original');
+  assert.ok(getIconByName('minus-circle'), 'Expected minus-circle canonical icon');
+
+  for (const catName of ['Road Signs & Speed Limits', 'Plant & Fungi Taxonomy']) {
+    const match = searchIcons({ category: catName, limit: 1 });
+    assert.ok(match.icons.length >= 1, `Expected at least one icon in ${catName}`);
+    const icon = getIconByName(match.icons[0].name);
+    assert.ok(icon, `Expected icon ${match.icons[0].name} to resolve`);
+
+    const outlineSvg = renderIconSvg(icon, { style: 'outline', size: 24 });
+    assert.match(outlineSvg, /^<svg[^>]*width="24"[^>]*>.*<\/svg>$/s);
+    const filledSvg = renderIconSvg(icon, { style: 'filled', size: 24 });
+    assert.match(filledSvg, /^<svg[^>]*width="24"[^>]*>.*<\/svg>$/s);
+    const reactCode = renderIconComponent(icon, { format: 'react', size: 24 });
+    assert.match(reactCode, /export function [A-Za-z0-9_]+Icon\(/);
+  }
 });

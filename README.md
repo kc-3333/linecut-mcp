@@ -23,7 +23,7 @@ When coding agents generate UI from scratch or pull symbols from multiple icon s
 
 <p align="center"><img src="./assets/real-world-showcase.png" alt="Linecut icons in real iOS mobile apps, SaaS dashboards, dark command palettes, and 16px favicons" width="100%" /></p>
 
-- **Free Core Engine Offline (`$0`, No Key Needed):** 17,300+ deduplicated UI icons, Flags, and Monochrome/Official-Color Brands in `outline` (`Line`) and `<mask>` `filled` (`Solid`) styles with zero network calls.
+- **Free Core Engine Offline (`$0`, No Key Needed):** 19,300+ deduplicated UI icons, Road Signs, Plant & Fungi Taxonomy, Flags, and Monochrome/Official-Color Brands in `outline` (`Line`) and `<mask>` `filled` (`Solid`) styles with zero network calls.
 - **Zero Dark-Mode Cutout Bugs:** Filled active states carve true SVG `<mask>` cutouts instead of painting opaque light patches that turn into white boxes on dark sidebars and command palettes.
 - **Deterministic Brand Composer (`compose_logo`):** Combine 1 or 2 Free symbols with a wordmark (`mark`, `lockup`, `badge`, `container`, or `knockout`), inspect its `16px` favicon legibility score, and open a live `?src=mcp` Proof Sheet on **[https://linecut.dev](https://linecut.dev)**.
 
@@ -55,14 +55,14 @@ Instead of hunting down inconsistent icons or replacing decorative emojis one co
   <a href="https://linecut.dev">Open Browser Vector Studio</a>
 </p>
 
-Need **Duotone depth**, **Apple iOS Liquid Glass**, **Sharp 90-degree mitered corners**, **Thin / Utility / Bold stroke weights**, **Pixel art**, or vector logos for **S&P 500 & Hang Seng stocks**, **AI & Dev tools**, **244 Occupations**, and **120 Mascots**? Connect your `LINECUT_API_KEY` from **[https://linecut.dev/#pricing](https://linecut.dev/#pricing)**.
+Need **Duotone depth**, **Apple iOS Liquid Glass**, **Sharp 90-degree mitered corners**, **Thin / Utility / Bold stroke weights**, **Pixel art**, or vector logos for **S&P 500 & Hang Seng stocks**, **AI & Dev tools**, **164 Trading & Charting**, **104 Global Signature Foods**, **244 Occupations**, and **120 Mascots**? Connect your `LINECUT_API_KEY` from **[https://linecut.dev/#pricing](https://linecut.dev/#pricing)**.
 
 | Included Capabilities | Free Core (`$0`) | Studio Pro (`$60/yr` or `$100` Lifetime) |
 |---|---|---|
 | **Offline MCP & CLI (`outline`, `filled`)** | Included (zero network calls) | Included (zero network calls) |
-| **17,300+ Core UI, Monochrome & Color Brands, Flags** | Full access | Full access |
+| **19,300+ Core UI, Monochrome & Color Brands, Flags** | Full access | Full access |
 | **12 Coordinated Craft Styles** (`Outline`, `Utility`, `Sharp`, `Thin`, `Bold`, `Filled`, `Duotone`, `Bulk`, `Twotone`, `Solid`, `iOS Glass`, `Pixel`) | `Outline` & `Filled` | **Full MCP + CLI rendering (`LINECUT_API_KEY`)** |
-| **Pro Exclusive Packs** (S&P 500 & Hang Seng Stocks, AI & Dev, 244 Occupations, 120 Mascots) | - | **Search & generate across all 11 frameworks** |
+| **Pro Exclusive Packs** (S&P 500 & Hang Seng Stocks, AI & Dev, Trading & Charting, Global Signature Foods, 244 Occupations, 120 Mascots) | - | **Search & generate across all 11 frameworks** |
 | **Commercial Rights & Unlimited Projects** | MIT / upstream licenses | **Unlimited client apps & future Pro drops** |
 
 ### Activate Studio Pro in 10 Seconds

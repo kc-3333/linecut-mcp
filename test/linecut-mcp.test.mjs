@@ -81,6 +81,8 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     path.join('src', 'catalog.mjs'),
     path.join('src', 'solidCompiler.mjs'),
     path.join('src', 'fusion.mjs'),
+    path.join('src', 'index.d.ts'),
+    path.join('src', 'tools.d.ts'),
     path.join('src', 'tools.mjs'),
     path.join('src', 'prompts.mjs'),
     path.join('src', 'proClient.mjs'),
@@ -94,6 +96,8 @@ test('public repo copy is clean: zero private email, zero hardcoded counts, zero
     'llms.txt',
     'server.json',
     'package.json',
+    path.join('src', 'index.d.ts'),
+    path.join('src', 'tools.d.ts'),
     path.join('src', 'tools.mjs'),
     path.join('src', 'prompts.mjs'),
     path.join('src', 'proClient.mjs'),
@@ -902,5 +906,34 @@ test('v1.6.0 catalog includes Road Signs, Plant & Fungi Taxonomy, and v10 origin
     assert.match(filledSvg, /^<svg[^>]*width="24"[^>]*>.*<\/svg>$/s);
     const reactCode = renderIconComponent(icon, { format: 'react', size: 24 });
     assert.match(reactCode, /export function [A-Za-z0-9_]+Icon\(/);
+  }
+});
+
+test('TypeScript declarations exist, are wired in package.json, and match all runtime ESM exports', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+  assert.equal(pkg.types, './src/index.d.ts');
+  assert.equal(pkg.exports['.'].types, './src/index.d.ts');
+  assert.equal(pkg.exports['./tools'].types, './src/tools.d.ts');
+  assert.ok(Array.isArray(pkg.files) && pkg.files.includes('src/'));
+
+  const indexDts = fs.readFileSync(path.join(ROOT_DIR, 'src', 'index.d.ts'), 'utf8');
+  const toolsDts = fs.readFileSync(path.join(ROOT_DIR, 'src', 'tools.d.ts'), 'utf8');
+
+  const indexMod = await import('../src/index.mjs');
+  for (const exportName of Object.keys(indexMod)) {
+    const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const declared =
+      new RegExp(`\\bexport\\s+(?:declare\\s+)?(?:function|const|let|var|class|enum)\\s+${escaped}\\b`).test(indexDts) ||
+      new RegExp(`export\\s*\\{[^}]*\\b${escaped}\\b[^}]*\\}`, 's').test(indexDts);
+    assert.ok(declared, `src/index.d.ts is missing runtime export "${exportName}" from src/index.mjs`);
+  }
+
+  const toolsMod = await import('../src/tools.mjs');
+  for (const exportName of Object.keys(toolsMod)) {
+    const escaped = exportName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const declared =
+      new RegExp(`\\bexport\\s+(?:declare\\s+)?(?:function|const|let|var|class|enum)\\s+${escaped}\\b`).test(toolsDts) ||
+      new RegExp(`export\\s*\\{[^}]*\\b${escaped}\\b[^}]*\\}`, 's').test(toolsDts);
+    assert.ok(declared, `src/tools.d.ts is missing runtime export "${exportName}" from src/tools.mjs`);
   }
 });

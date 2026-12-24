@@ -41,9 +41,18 @@
     "node": ">=18.0.0"
   },
   "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
   "exports": {
-    ".": "./src/index.mjs",
-    "./tools": "./src/tools.mjs",
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs",
+      "default": "./src/index.mjs"
+    },
+    "./tools": {
+      "types": "./src/tools.d.ts",
+      "import": "./src/tools.mjs",
+      "default": "./src/tools.mjs"
+    },
     "./catalog": "./data/free-icons.json"
   },
   "bin": {

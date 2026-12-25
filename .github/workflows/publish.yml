@@ -34,18 +34,25 @@ jobs:
         run: node --test test/linecut-mcp.test.mjs
 
       - name: Publish to npm via Trusted Publishing (OIDC)
-        run: npm publish --provenance --access public
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/linecut-mcp/${VERSION}")
+          if [ "$STATUS" = "200" ]; then
+            echo "linecut-mcp@${VERSION} is already live on npm; skipping npm publish."
+            exit 0
+          fi
+          npm publish --provenance --access public
 
       - name: Wait for npm propagation
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          for i in $(seq 1 18); do
+          for i in $(seq 1 36); do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" "https://registry.npmjs.org/linecut-mcp/${VERSION}")
             echo "Attempt $i: HTTP $STATUS for linecut-mcp@${VERSION}"
             if [ "$STATUS" = "200" ]; then
               exit 0
             fi
-            sleep 5
+            sleep 10
           done
           echo "Timed out waiting for linecut-mcp@${VERSION} on npm"
           exit 1

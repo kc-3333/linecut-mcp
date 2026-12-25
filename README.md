@@ -15,7 +15,7 @@
 
 When coding agents generate UI from scratch or pull symbols from multiple icon sets, screens end up with mismatched stroke weights, crooked vertical alignment, broken cutouts in dark mode, and placeholder emojis mixed into buttons. Fixing those icons screen by screen wastes real engineering time.
 
-**Linecut** solves the QA upfront. Every icon in `linecut-mcp` is verified against one locked `24x24` optical grid (`19.5/24` visual frame, `1.5px` default stroke weight) with genuine SVG `<mask>` cutouts, then exported directly as owned files with zero runtime dependencies across **11 languages and frameworks**: React TSX, Vue, Svelte, Rust (Leptos / Dioxus), Go (Templ), Flutter, Swift, Python, HTML, and SVG.
+**Linecut** solves the QA upfront. Every icon in `linecut-mcp` is verified against one locked `24x24` optical grid (`19.5/24` visual frame, `1.5px` default stroke weight) with genuine SVG `<mask>` cutouts, then exported directly as owned files with zero runtime dependencies across **11 languages and frameworks**: React TSX, Vue, Svelte, Rust (Leptos / Dioxus), Go (Templ), Flutter, Swift, Python, HTML, and SVG. It runs in **two modes**: an **offline Free core** (no key needed) and **direct Studio Pro API retrieval** (`LINECUT_API_KEY`) for all 12 coordinated styles and Pro-only collections.
 
 ---
 
@@ -23,7 +23,8 @@ When coding agents generate UI from scratch or pull symbols from multiple icon s
 
 <p align="center"><img src="./assets/real-world-showcase.png" alt="Linecut icons in real iOS mobile apps, SaaS dashboards, dark command palettes, and 16px favicons" width="100%" /></p>
 
-- **Free Core Engine Offline (`$0`, No Key Needed):** 19,300+ deduplicated UI icons, Road Signs, Plant & Fungi Taxonomy, Flags, and Monochrome/Official-Color Brands in `outline` (`Line`) and `<mask>` `filled` (`Solid`) styles with zero network calls.
+- **Offline Free Core (`$0`, No Key Needed):** 19,300+ deduplicated UI icons, Road Signs, Plant & Fungi Taxonomy, Flags, and Monochrome/Official-Color Brands in `outline` (`Line`) and `<mask>` `filled` (`Solid`) styles with zero network calls.
+- **Direct Studio Pro Library & All 12 Styles (`LINECUT_API_KEY`):** Add your Studio Pro license key (`LC-PRO-...` or `LC-LIFE-...`) to `env.LINECUT_API_KEY` in your MCP config to connect directly to the Linecut Pro API (`https://linecut.dev/api/pro/status`, `/api/pro/search`, `/api/pro/render`) for searching (`search_icons` with `includePro: true`) and retrieving Pro-only packs (US S&P 500 & HK Hang Seng stock logos, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, Mascots) and all 12 coordinated styles (`outline`, `utility`, `sharp`, `thin`, `bold`, `filled`, `duotone`, `bulk`, `twotone`, `solid`, `glass` / Apple iOS Liquid Glass, `pixel`) across all 11 frameworks.
 - **Zero Dark-Mode Cutout Bugs:** Filled active states carve true SVG `<mask>` cutouts instead of painting opaque light patches that turn into white boxes on dark sidebars and command palettes.
 - **Deterministic Brand Composer (`compose_logo`):** Combine 1 or 2 Free symbols with a wordmark (`mark`, `lockup`, `badge`, `container`, or `knockout`), inspect its `16px` favicon legibility score, and open a live `?src=mcp` Proof Sheet on **[https://linecut.dev](https://linecut.dev)**.
 
@@ -106,6 +107,8 @@ npx -y linecut-mcp add crown shield rocket --style glass --format react --out ./
 
 Works natively with **Gemini, Cursor, Claude Code, GitHub Copilot, Codex, Qwen, DeepSeek, Grok, WorkBuddy, ZLM, Seedance**, or any stdio MCP client:
 
+Free offline core config (zero API key, zero network calls):
+
 ```json
 {
   "mcpServers": {
@@ -116,6 +119,24 @@ Works natively with **Gemini, Cursor, Claude Code, GitHub Copilot, Codex, Qwen, 
   }
 }
 ```
+
+Studio Pro config (direct API access to Pro-only packs and all 12 styles via `LINECUT_API_KEY`):
+
+```json
+{
+  "mcpServers": {
+    "linecut": {
+      "command": "npx",
+      "args": ["-y", "linecut-mcp"],
+      "env": {
+        "LINECUT_API_KEY": "LC-PRO-XXXXXXXX-XXXXXXXX"
+      }
+    }
+  }
+}
+```
+
+`batch_get_icons` automatically handles mixed Free + Pro icon batches (keeping Free `outline`/`filled` icons offline and fetching only Pro icons or Pro styles through `/api/pro/render`).
 
 Or run directly from GitHub (`github:kc-3333/linecut-mcp`) or a local Node 18+ clone (`node /path/to/linecut-mcp/bin/cli.mjs mcp`).
 

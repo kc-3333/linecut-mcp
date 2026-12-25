@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.kc-3333/linecut-mcp",
   "title": "Linecut SVG Icons",
-  "description": "Zero-dependency MIT SVG icon & logo engine for devs and AI agents (MCP, CLI, 11 code outputs).",
-  "version": "1.6.1",
+  "description": "MCP & CLI SVG icon engine: Free offline core + Studio Pro library & 12 styles via LINECUT_API_KEY.",
+  "version": "1.6.2",
   "websiteUrl": "https://linecut.dev",
   "repository": {
     "url": "https://github.com/kc-3333/linecut-mcp",
@@ -13,10 +13,19 @@
     {
       "registryType": "npm",
       "identifier": "linecut-mcp",
-      "version": "1.6.1",
+      "version": "1.6.2",
       "transport": {
         "type": "stdio"
-      }
+      },
+      "environmentVariables": [
+        {
+          "name": "LINECUT_API_KEY",
+          "description": "Optional Studio Pro license key (LC-PRO-... or LC-LIFE-...) for direct MCP retrieval of Pro-only icon packs (US S&P 500 & HK Hang Seng stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, Mascots) and all 12 styles including Duotone, Bulk, and Apple iOS Liquid Glass.",
+          "isRequired": false,
+          "isSecret": true,
+          "placeholder": "LC-PRO-XXXXXXXX-XXXXXXXX"
+        }
+      ]
     }
   ]
 }

@@ -111,7 +111,7 @@ const RAW_TOOLS = [
   {
     name: 'search_icons',
     description:
-      'Search Linecut SVG icons by keyword, emoji, ticker, brand name, UI concept, or category (includes Studio Pro icons when LINECUT_API_KEY is configured and includePro is true).',
+      'Search Linecut SVG icons by keyword, emoji, ticker, brand name, UI concept, or category (offline Free catalog by default; searches the full Studio Pro catalog including US S&P 500 & HK Hang Seng stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, and Mascots when LINECUT_API_KEY is configured with includePro: true or tier: "pro").',
     parameters: {
       type: 'object',
       properties: {
@@ -148,7 +148,7 @@ const RAW_TOOLS = [
   {
     name: 'get_icon_svg',
     description:
-      'Return a clean standalone SVG string for any Linecut icon slug across 12 coordinated styles (outline & filled offline; all 12 styles + Pro catalog when LINECUT_API_KEY is set).',
+      'Return a clean standalone SVG string for any Free or Studio Pro Linecut icon across all 12 styles (outline & filled offline; Pro-only icons and all 12 styles via LINECUT_API_KEY).',
     parameters: {
       type: 'object',
       required: ['name'],
@@ -205,7 +205,7 @@ const RAW_TOOLS = [
   {
     name: 'get_icon_component',
     description:
-      'Generate ready-to-paste icon code in React, Vue, Svelte, Rust (Leptos/Dioxus), Go (Templ), Flutter, Swift, Python, HTML, or raw SVG.',
+      'Generate ready-to-paste icon code for Free or Studio Pro Linecut icons across all 12 styles (outline & filled offline; Pro-only icons and all 12 styles via LINECUT_API_KEY) in React, Vue, Svelte, Rust (Leptos/Dioxus), Go (Templ), Flutter, Swift, Python, HTML, or raw SVG.',
     parameters: {
       type: 'object',
       required: ['name'],
@@ -263,7 +263,7 @@ const RAW_TOOLS = [
   {
     name: 'batch_get_icons',
     description:
-      'Generate ready-to-paste icon code for up to 25 Linecut icons in one batch across React, Vue, Svelte, Rust, Go, Flutter, Swift, Python, HTML, or raw SVG.',
+      'Generate ready-to-paste icon code for up to 25 Free or Studio Pro Linecut icons in one batch (handles mixed Free offline + Studio Pro API retrieval across all 12 styles via LINECUT_API_KEY) across React, Vue, Svelte, Rust, Go, Flutter, Swift, Python, HTML, or raw SVG.',
     parameters: {
       type: 'object',
       required: ['names'],
@@ -323,7 +323,8 @@ const RAW_TOOLS = [
   },
   {
     name: 'list_categories',
-    description: 'List all available Free icon categories in linecut-mcp.',
+    description:
+      'List all available Free offline icon categories in linecut-mcp (use search_icons with includePro: true and LINECUT_API_KEY to query Pro-only packs: US Stocks, HK Stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, and Mascots).',
     parameters: {
       type: 'object',
       properties: {},

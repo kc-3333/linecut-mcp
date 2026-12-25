@@ -1,9 +1,9 @@
 {
   "name": "linecut-mcp",
   "mcpName": "io.github.kc-3333/linecut-mcp",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "type": "module",
-  "description": "Zero-dependency local SVG icon engine for developers and AI agents (MIT server; bundled icon licenses in CREDITS.md). Works via MCP, CLI, ESM, and OpenAI-compatible function calling.",
+  "description": "Zero-dependency SVG icon MCP server & CLI (MIT) for developers and AI agents: offline Free core + direct Studio Pro API retrieval (all 12 styles & Pro-only packs via LINECUT_API_KEY) across 11 frameworks.",
   "license": "MIT",
   "homepage": "https://linecut.dev",
   "repository": {

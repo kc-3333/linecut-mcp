@@ -418,6 +418,8 @@ test('MCP stdio server responds cleanly to initialize, tools/list, and tools/cal
   assert.equal(responses[0].result.serverInfo.name, 'linecut-mcp');
   assert.equal(responses[0].result.serverInfo.version, pkg.version);
   assert.ok(responses[0].result.capabilities.prompts);
+  assert.match(responses[0].result.instructions, /LINECUT_API_KEY/);
+  assert.match(responses[0].result.instructions, /Studio Pro/);
   assert.equal(responses[1].id, 2);
   assert.equal(responses[1].result.tools.length, 7);
   assert.equal(responses[2].id, 3);
@@ -688,6 +690,22 @@ test('LINECUT_API_KEY enables pro_status, Pro search, 12 styles, mixed batches, 
     assert.equal(proSearch.ok, true);
     assert.equal(proSearch.data.icons[0].name, 'nvda');
 
+    // When LINECUT_API_KEY is configured, search_icons searches Pro automatically without includePro
+    const autoProSearch = await executeToolAsync('search_icons', { query: 'nvda' });
+    assert.equal(autoProSearch.ok, true);
+    assert.equal(autoProSearch.data.source, 'pro-api');
+    assert.equal(autoProSearch.data.icons[0].name, 'nvda');
+
+    // Explicit opt-out keeps search offline on the Free catalog
+    const freeOnlyBool = await executeToolAsync('search_icons', { query: 'home', includePro: false });
+    assert.equal(freeOnlyBool.ok, true);
+    assert.notEqual(freeOnlyBool.data.source, 'pro-api');
+    assert.ok(freeOnlyBool.data.icons.some((i) => i.name === 'home'));
+    const freeOnlyTier = await executeToolAsync('search_icons', { query: 'home', tier: 'free' });
+    assert.equal(freeOnlyTier.ok, true);
+    assert.notEqual(freeOnlyTier.data.source, 'pro-api');
+    assert.ok(freeOnlyTier.data.icons.some((i) => i.name === 'home'));
+
     const glassSvg = await executeToolAsync('get_icon_svg', { name: 'nvda', style: 'glass', size: 32 });
     assert.equal(glassSvg.ok, true);
     assert.equal(glassSvg.data.tier, 'pro');
@@ -944,11 +962,15 @@ test('GEO & Studio Pro discoverability metadata explicitly documents LINECUT_API
   assert.match(pkg.description, /Studio Pro/);
 
   const serverJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'server.json'), 'utf8'));
+  assert.equal(serverJson.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
   assert.ok(serverJson.description.length <= 100, `server.json description exceeds 100 chars: ${serverJson.description.length}`);
   assert.match(serverJson.description, /LINECUT_API_KEY/);
   assert.match(serverJson.description, /Studio Pro/);
   assert.equal(serverJson.version, pkg.version);
   assert.equal(serverJson.packages[0].version, pkg.version);
+  assert.ok(Array.isArray(pkg.files) && pkg.files.includes('glama.json'), 'package.json files must include glama.json');
+  const glamaJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'glama.json'), 'utf8'));
+  assert.ok(Array.isArray(glamaJson.maintainers) && glamaJson.maintainers.includes('kc-3333'), 'glama.json must list kc-3333 in maintainers');
   const apiKeyEnv = (serverJson.packages[0].environmentVariables || []).find((e) => e.name === 'LINECUT_API_KEY');
   assert.ok(apiKeyEnv, 'server.json must declare LINECUT_API_KEY in packages[0].environmentVariables');
   assert.equal(apiKeyEnv.isRequired, false);

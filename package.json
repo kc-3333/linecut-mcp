@@ -1,7 +1,7 @@
 {
   "name": "linecut-mcp",
   "mcpName": "io.github.kc-3333/linecut-mcp",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "type": "module",
   "description": "Zero-dependency SVG icon MCP server & CLI (MIT) for developers and AI agents: offline Free core + direct Studio Pro API retrieval (all 12 styles & Pro-only packs via LINECUT_API_KEY) across 11 frameworks.",
   "license": "MIT",
@@ -67,6 +67,7 @@
     "SKILL.md",
     "llms.txt",
     "server.json",
+    "glama.json",
     "README.md",
     "CREDITS.md",
     "LICENSE"

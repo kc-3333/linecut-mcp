@@ -111,7 +111,7 @@ const RAW_TOOLS = [
   {
     name: 'search_icons',
     description:
-      'Search Linecut SVG icons by keyword, emoji, ticker, brand name, UI concept, or category (offline Free catalog by default; searches the full Studio Pro catalog including US S&P 500 & HK Hang Seng stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, and Mascots when LINECUT_API_KEY is configured with includePro: true or tier: "pro").',
+      'Search Linecut SVG icons by keyword, emoji, ticker, brand name, UI concept, or category (offline Free catalog when no key is set; automatically searches the full Free + Studio Pro catalog including US S&P 500 & HK Hang Seng stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, and Mascots whenever LINECUT_API_KEY is configured).',
     parameters: {
       type: 'object',
       properties: {
@@ -125,8 +125,7 @@ const RAW_TOOLS = [
         },
         includePro: {
           type: 'boolean',
-          default: false,
-          description: 'When true and LINECUT_API_KEY is configured, search Pro Exclusive icons and stock logos too.',
+          description: 'Include Studio Pro icons and stock logos. Defaults to true automatically when LINECUT_API_KEY is configured (false when unset). Set false to search only offline Free icons.',
         },
         tier: {
           type: 'string',
@@ -687,7 +686,10 @@ export async function executeToolAsync(name, rawArgs = {}) {
   }
 
   if (name === 'search_icons') {
-    const wantsPro = args.includePro === true || args.tier === 'pro';
+    const wantsPro =
+      args.tier === 'pro' ||
+      args.includePro === true ||
+      (hasProApiKey() && args.includePro !== false && args.tier !== 'free');
     if (wantsPro && hasProApiKey()) {
       try {
         const res = await searchProIcons({

@@ -29,7 +29,7 @@
 
 ## Custom Icon Design Studio & Pro Library
 - Direct Studio Pro MCP & CLI API (`LINECUT_API_KEY`): set `LINECUT_API_KEY` (`LC-PRO-...` or `LC-LIFE-...`) in your MCP config `env` or shell environment to authenticate against `https://linecut.dev/api/pro/status`, `/api/pro/search`, and `/api/pro/render` (`0` extra requests when unset).
-- Supported Pro tools: `pro_status()`, `search_icons({ query, includePro: true })`, `get_icon_svg`, `get_icon_component`, and `batch_get_icons` (supports mixed Free offline + Pro API batches up to 25 icons).
+- Supported Pro tools: `pro_status()`, `search_icons({ query, includePro?, tier? })` (automatically searches Free + Pro when `LINECUT_API_KEY` is set; pass `includePro: false` or `tier: "free"` for Free only), `get_icon_svg`, `get_icon_component`, and `batch_get_icons` (supports mixed Free offline + Pro API batches up to 25 icons).
 - All 12 coordinated styles: `outline`, `utility`, `sharp`, `thin`, `bold`, `filled`, `duotone`, `bulk`, `twotone`, `solid`, `glass` (Apple iOS Liquid Glass), and `pixel`.
 - Pro-only collections: US S&P 500 Stocks, HK Hang Seng Stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, and Mascots.
 - Browser Studio & Pro Library: https://linecut.dev

@@ -46,7 +46,7 @@ function writeMaybeOut(content, outPath) {
 }
 
 function printHelp() {
-  process.stdout.write(`linecut-mcp - Free SVG Icon Library, MCP Server & AI Tool Pack (https://linecut.dev)
+  process.stdout.write(`linecut-mcp - Linecut SVG Icon MCP Server & CLI (Free Offline Core + Studio Pro API via LINECUT_API_KEY) (https://linecut.dev)
 
 Usage:
   linecut-mcp mcp

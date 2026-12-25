@@ -937,3 +937,47 @@ test('TypeScript declarations exist, are wired in package.json, and match all ru
     assert.ok(declared, `src/tools.d.ts is missing runtime export "${exportName}" from src/tools.mjs`);
   }
 });
+
+test('GEO & Studio Pro discoverability metadata explicitly documents LINECUT_API_KEY across all public surfaces', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
+  assert.match(pkg.description, /LINECUT_API_KEY/);
+  assert.match(pkg.description, /Studio Pro/);
+
+  const serverJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'server.json'), 'utf8'));
+  assert.ok(serverJson.description.length <= 100, `server.json description exceeds 100 chars: ${serverJson.description.length}`);
+  assert.match(serverJson.description, /LINECUT_API_KEY/);
+  assert.match(serverJson.description, /Studio Pro/);
+  assert.equal(serverJson.version, pkg.version);
+  assert.equal(serverJson.packages[0].version, pkg.version);
+  const apiKeyEnv = (serverJson.packages[0].environmentVariables || []).find((e) => e.name === 'LINECUT_API_KEY');
+  assert.ok(apiKeyEnv, 'server.json must declare LINECUT_API_KEY in packages[0].environmentVariables');
+  assert.equal(apiKeyEnv.isRequired, false);
+  assert.equal(apiKeyEnv.isSecret, true);
+
+  const readmeTop = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8').slice(0, 2500);
+  assert.match(readmeTop, /LINECUT_API_KEY/);
+  assert.match(readmeTop, /Studio Pro/);
+  assert.match(readmeTop, /Pro-only|Pro packs/i);
+
+  const skillText = fs.readFileSync(path.join(ROOT_DIR, 'SKILL.md'), 'utf8');
+  const frontmatter = skillText.split('---')[1] || '';
+  assert.match(frontmatter, /LINECUT_API_KEY/);
+  assert.match(frontmatter, /Studio Pro/);
+
+  const llmsTop = fs.readFileSync(path.join(ROOT_DIR, 'llms.txt'), 'utf8').slice(0, 500);
+  assert.match(llmsTop, /LINECUT_API_KEY/);
+  assert.match(llmsTop, /Studio Pro/);
+
+  for (const toolName of [
+    'search_icons',
+    'get_icon_svg',
+    'get_icon_component',
+    'batch_get_icons',
+    'pro_status',
+    'list_categories',
+  ]) {
+    const def = MCP_TOOL_DEFINITIONS.find((t) => t.name === toolName);
+    assert.ok(def, `Missing MCP tool definition: ${toolName}`);
+    assert.match(def.description, /LINECUT_API_KEY/, `Tool ${toolName} description must mention LINECUT_API_KEY`);
+  }
+});

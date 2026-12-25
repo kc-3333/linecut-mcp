@@ -1,9 +1,9 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.kc-3333/linecut-mcp",
   "title": "Linecut SVG Icons",
   "description": "MCP & CLI SVG icon engine: Free offline core + Studio Pro library & 12 styles via LINECUT_API_KEY.",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "websiteUrl": "https://linecut.dev",
   "repository": {
     "url": "https://github.com/kc-3333/linecut-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "linecut-mcp",
-      "version": "1.6.2",
+      "version": "1.6.3",
       "transport": {
         "type": "stdio"
       },

@@ -49,6 +49,8 @@ async function handleJsonRpcRequest(req, useFramedOutput) {
             prompts: { listChanged: false },
           },
           serverInfo: SERVER_INFO,
+          instructions:
+            'Linecut SVG icon MCP server: runs the offline Free core catalog (Outline & Filled) with zero API keys, and connects directly to the Linecut Studio Pro API (/api/pro/status, /api/pro/search, /api/pro/render) when LINECUT_API_KEY is configured for Pro-only packs (US S&P 500 & HK Hang Seng stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, Mascots) and all 12 coordinated styles.',
         },
       },
       useFramedOutput

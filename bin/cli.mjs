@@ -55,8 +55,8 @@ Usage:
   linecut-mcp status [--json]
       Check active Studio Pro LINECUT_API_KEY tier, 12 styles, and catalog counts
 
-  linecut-mcp search <query> [--category <cat>] [--limit <n>] [--include-pro] [--tier all|free|pro] [--json]
-      Search Free SVG icons (or Studio Pro catalog with LINECUT_API_KEY and --include-pro)
+  linecut-mcp search <query> [--category <cat>] [--limit <n>] [--include-pro] [--free-only] [--tier all|free|pro] [--json]
+      Search Free SVG icons offline (automatically includes Studio Pro catalog when LINECUT_API_KEY is configured; pass --free-only to restrict to Free offline)
 
   linecut-mcp svg <name> [--style outline|filled|duotone|bulk|glass|...] [--size <n>] [--stroke <n>] [--color <hex>] [--secondary-color <hex>] [--family precision-geometric|soft-squircle] [--brand-color-mode mono|color] [--out <file>]
       Output clean standalone SVG markup
@@ -153,7 +153,7 @@ async function main() {
     const res = await executeToolAsync('search_icons', {
       query,
       category: typeof flags.category === 'string' ? flags.category : '',
-      includePro: Boolean(flags['include-pro'] || flags.tier === 'pro'),
+      includePro: flags['include-pro'] ? true : flags['free-only'] ? false : undefined,
       tier: typeof flags.tier === 'string' ? flags.tier : 'all',
       limit: flags.limit ? Number(flags.limit) : 20,
     });

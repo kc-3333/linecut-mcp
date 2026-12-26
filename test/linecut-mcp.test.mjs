@@ -1003,3 +1003,31 @@ test('GEO & Studio Pro discoverability metadata explicitly documents LINECUT_API
     assert.match(def.description, /LINECUT_API_KEY/, `Tool ${toolName} description must mention LINECUT_API_KEY`);
   }
 });
+
+test('composeLogo rejects trademarked Brands and Flags icons, and restored v10 masters resolve as UI icons', () => {
+  for (const blocked of ['github', 'adidas', 'japan']) {
+    const primaryRes = composeLogo({ primaryIcon: blocked, brandName: 'TestBrand' });
+    assert.equal(primaryRes.ok, false, `composeLogo must reject primary icon ${blocked}`);
+    assert.match(primaryRes.error, /trademarked|official flags/i);
+
+    const secondaryRes = composeLogo({ primaryIcon: 'droplet', secondaryIcon: blocked, brandName: 'TestBrand' });
+    assert.equal(secondaryRes.ok, false, `composeLogo must reject secondary icon ${blocked}`);
+    assert.match(secondaryRes.error, /trademarked|official flags/i);
+  }
+
+  for (const uiSlug of ['x', 'rocket', 'box', 'target', 'eraser', 'bluetooth', 'radar', 'menu-alt']) {
+    const icon = getIconByName(uiSlug);
+    assert.ok(icon, `Expected restored v10 master icon: ${uiSlug}`);
+    assert.notEqual(icon.c, 'Brands', `${uiSlug} should resolve as a UI icon, not Brands`);
+    assert.notEqual(icon.c, 'Flags', `${uiSlug} should resolve as a UI icon, not Flags`);
+  }
+
+  const brandRocket = getIconByName('brand-rocket');
+  if (brandRocket) {
+    assert.equal(brandRocket.c, 'Brands');
+  }
+  const brandMonster = getIconByName('brand-monster');
+  if (brandMonster) {
+    assert.equal(brandMonster.c, 'Brands');
+  }
+});

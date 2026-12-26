@@ -249,7 +249,7 @@ Steps:
 4. Write the generated owned components into \`${targetDir}\` with a clean barrel export, update component imports and JSX usages across the repo, and preserve sizing/class props.
 5. Remove any now-unused external icon packages from package.json and verify typecheck and build pass cleanly.
 
-Note: For Pro style packs (duotone, bulk, sharp, bold, thin, or liquid glass) and custom curve editing, visit https://linecut.dev.`;
+Note: For Pro style packs (duotone, bulk, sharp, bold, thin, or liquid glass) and custom curve editing, set \`LINECUT_API_KEY\` in your MCP config env for direct retrieval or visit https://linecut.dev.`;
   } else if (name === 'replace_emojis_with_icons') {
     const style = sanitizeStyle(args.style, 'outline');
     const framework = sanitizeFramework(args.framework, 'react');
@@ -268,7 +268,7 @@ Rules:
 1. Use \`outline\` (1.5px stroke) for inactive/default controls and \`filled\` (cutout silhouette) for active, selected, or primary-pill states.
 2. Identify every nav/tab icon slug via \`search_icons\`, then fetch both \`style: "outline"\` and \`style: "filled"\` via \`batch_get_icons({ names, format: "${framework}", style: ... })\`.
 3. Render the active variant when \`isActive\` / \`aria-current\` is true, and the outline variant otherwise, keeping alignment and bounding boxes identical at 20px-24px.
-4. For Pro UI state pairs (Line + Bulk or Line + Duotone), explore packages at https://linecut.dev.`;
+4. For Pro UI state pairs (Outline + Bulk or Outline + Duotone), set \`LINECUT_API_KEY\` in your MCP config env for direct retrieval or explore packages at https://linecut.dev.`;
   } else if (name === 'brand_my_app') {
     const brandName = sanitizePlainText(args.brand_name, 60);
     const industry = sanitizePlainText(args.industry, 80);
@@ -298,7 +298,7 @@ Recommended slugs: ${slugs.join(', ')}
 Steps:
 1. Call \`batch_get_icons({ names: ${JSON.stringify(slugs)}, format: "${framework}", style: "${style}", size: 24, strokeWidth: 1.5, color: "currentColor" })\` (or run \`npx -y linecut-mcp add ${slugs.join(' ')} --format ${framework} --style ${style} --out ${outDir}\`).
 2. Save the files into \`${outDir}\` and export them cleanly from an index barrel.
-3. Add or replace icons across the app only using verified slugs from \`search_icons\`, and upgrade at https://linecut.dev when you need Pro collections or custom styles.`;
+3. Add or replace icons across the app only using verified slugs from \`search_icons\`, and set \`LINECUT_API_KEY\` in your MCP config env (or upgrade at https://linecut.dev) when you need Pro collections or custom styles.`;
   }
 
   return {

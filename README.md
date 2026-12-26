@@ -23,16 +23,19 @@ When coding agents generate UI from scratch or pull symbols from multiple icon s
 
 <p align="center"><img src="./assets/real-world-showcase.png" alt="Linecut icons in real iOS mobile apps, SaaS dashboards, dark command palettes, and 16px favicons" width="100%" /></p>
 
-- **Offline Free Core (`$0`, No Key Needed):** 19,300+ deduplicated UI icons, Road Signs, Plant & Fungi Taxonomy, Flags, and Monochrome/Official-Color Brands in `outline` (`Line`) and `<mask>` `filled` (`Solid`) styles with zero network calls.
-- **Direct Studio Pro Library & All 12 Styles (`LINECUT_API_KEY`):** Add your Studio Pro license key (`LC-PRO-...` or `LC-LIFE-...`) to `env.LINECUT_API_KEY` in your MCP config to connect directly to the Linecut Pro API (`https://linecut.dev/api/pro/status`, `/api/pro/search`, `/api/pro/render`) for automatic Free + Pro searching (`search_icons`, pass `includePro: false` or `tier: "free"` for Free only) and retrieving Pro-only packs (US S&P 500 & HK Hang Seng stock logos, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, Mascots) and all 12 coordinated styles (`outline`, `utility`, `sharp`, `thin`, `bold`, `filled`, `duotone`, `bulk`, `twotone`, `solid`, `glass` / Apple iOS Liquid Glass, `pixel`) across all 11 frameworks.
+- **100% Free Core (`$0`, MIT, Zero API Key, Zero OAuth):** Offline `npx -y linecut-mcp` stdio MCP server & CLI with **17,600+ deduplicated icons** across **2 Free styles** (`outline` / `Outline` at `1.5px` stroke + true SVG `<mask>` `filled` / `Filled` with zero dark-mode cutout bugs), `compose_logo`, and 5 workflow prompts. Zero network calls when `LINECUT_API_KEY` is unset.
+- **Unique Original Icons Included:** Ships **300 original Linecut Taut Squircle v10 master icons**, original **Road Signs & Speed Limits** (Neo-Grotesque vector typography), and original **Plant & Fungi Taxonomy** in the Free core, plus Pro-only original packs (`Trading & Charting`, `Global Signature Foods`, `Occupations`, `Cute Mascots`, `AI & Dev`, `US S&P 500 & HK Hang Seng Stocks`).
+- **Zero Runtime Lock-In:** Writes plain, owned SVG and component source files directly into your repository across **11 languages and frameworks** (`react`, `vue`, `svelte`, `rust-leptos`, `rust-dioxus`, `go-templ`, `flutter`, `swift`, `python`, `html`, `svg`).
+- **Direct Studio Pro Library & All 12 Styles (`LINECUT_API_KEY`):** Optional Studio Pro license key (`LC-PRO-...` or `LC-LIFE-...`) in `env.LINECUT_API_KEY` connects directly to the Linecut Pro API (`https://linecut.dev/api/pro/status`, `/api/pro/search`, `/api/pro/render`) for automatic Free + Pro searching (`search_icons`, pass `includePro: false` or `tier: "free"` for Free only) and all 12 coordinated styles (`outline`, `utility`, `sharp`, `thin`, `bold`, `filled`, `duotone`, `bulk`, `twotone`, `solid`, `glass` / Apple iOS Liquid Glass, `pixel`).
 - **Zero Dark-Mode Cutout Bugs:** Filled active states carve true SVG `<mask>` cutouts instead of painting opaque light patches that turn into white boxes on dark sidebars and command palettes.
 - **Deterministic Brand Composer (`compose_logo`):** Combine 1 or 2 Free symbols with a wordmark (`mark`, `lockup`, `badge`, `container`, or `knockout`), inspect its `16px` favicon legibility score, and open a live `?src=mcp` Proof Sheet on **[https://linecut.dev](https://linecut.dev)**.
+- **Niche Guides:** [Fix Messy App Icons & Unify UI + Launcher Icons](https://linecut.dev/guides/unify-app-icons) · [Unique & Original SVG Icons](https://linecut.dev/guides/unique-svg-icons) · [Zero-Dependency SVG Icon MCP Server](https://linecut.dev/guides/svg-icon-mcp-server)
 
 ---
 
 ## Calibrated Geometry on One `24x24` Optical Grid
 
-<p align="center"><img src="./assets/optical-craft-grid.png" alt="Zoomed-in 24x24 optical keyline grid comparing Soft Squircle, Precision Geometric, Sharp 90-degree corners, and Solid Mask Cutouts" width="100%" /></p>
+<p align="center"><img src="./assets/optical-craft-grid.png" alt="Zoomed-in 24x24 optical keyline grid comparing Soft Squircle, Precision Geometric, Sharp 90-degree corners, and Filled Mask Cutouts" width="100%" /></p>
 
 Choose the corner language that fits your product: **Soft Squircle** for warm consumer apps, **Precision Geometric** for structured SaaS and developer tools, or **Sharp 90-degree** miters for architectural precision. Resting and active styles share the exact same optical bounding box so interactive tabs never jump on click.
 
@@ -48,7 +51,7 @@ Instead of hunting down inconsistent icons or replacing decorative emojis one co
 
 ## Studio Pro: All 12 Styles & Pro Collections
 
-<p align="center"><a href="https://linecut.dev/#pricing"><img src="./assets/studio-pro-showcase.png" alt="Linecut Studio Pro showcase showing all 12 styles from Line and Solid to Duotone, Bulk, iOS Glass, and Pixel" width="100%" /></a></p>
+<p align="center"><a href="https://linecut.dev/#pricing"><img src="./assets/studio-pro-showcase.png" alt="Linecut Studio Pro showcase showing all 12 styles from Outline and Filled to Duotone, Bulk, iOS Glass, and Pixel" width="100%" /></a></p>
 
 <p align="center">
   <a href="https://linecut.dev/#pricing"><strong>Subscribe to Studio Pro ($60/yr or $100 Lifetime) →</strong></a> ·
@@ -61,8 +64,8 @@ Need **Duotone depth**, **Apple iOS Liquid Glass**, **Sharp 90-degree mitered co
 | Included Capabilities | Free Core (`$0`) | Studio Pro (`$60/yr` or `$100` Lifetime) |
 |---|---|---|
 | **Offline MCP & CLI (`outline`, `filled`)** | Included (zero network calls) | Included (zero network calls) |
-| **19,300+ Core UI, Monochrome & Color Brands, Flags** | Full access | Full access |
-| **12 Coordinated Craft Styles** (`Outline`, `Utility`, `Sharp`, `Thin`, `Bold`, `Filled`, `Duotone`, `Bulk`, `Twotone`, `Solid`, `iOS Glass`, `Pixel`) | `Outline` & `Filled` | **Full MCP + CLI rendering (`LINECUT_API_KEY`)** |
+| **17,600+ Core UI, Monochrome & Color Brands, Flags** | Full access | Full access |
+| **12 Coordinated Craft Styles** (`Outline`, `Utility`, `Sharp`, `Thin`, `Bold`, `Filled`, `Duotone`, `Bulk`, `Twotone`, `Contrast`, `iOS Glass`, `Pixel`) | `Outline` & `Filled` | **Full MCP + CLI rendering (`LINECUT_API_KEY`)** |
 | **Pro Exclusive Packs** (S&P 500 & Hang Seng Stocks, AI & Dev, Trading & Charting, Global Signature Foods, 244 Occupations, 120 Mascots) | - | **Search & generate across all 11 frameworks** |
 | **Commercial Rights & Unlimited Projects** | MIT / upstream licenses | **Unlimited client apps & future Pro drops** |
 

@@ -8,6 +8,7 @@ import {
 } from './catalog.mjs';
 
 export const SUPPORTED_LOGO_LAYOUTS = ['mark', 'lockup', 'badge', 'container', 'knockout'];
+const RESTRICTED_LOGO_CATEGORIES = new Set(['Brands', 'Flags']);
 
 function clampLogoSize(size) {
   const n = Number(size);
@@ -148,6 +149,12 @@ export function composeLogo({
       error: `Primary icon "${primaryName}" was not found in Free icons.${hintText} Try search_icons first.`,
     };
   }
+  if (RESTRICTED_LOGO_CATEGORIES.has(primary.c)) {
+    return {
+      ok: false,
+      error: `Primary icon "${primary.n}" belongs to "${primary.c}", which contains trademarked marks or official flags strictly for editorial UI and cannot be used as your own brand logo. Choose a generic symbol via search_icons.`,
+    };
+  }
 
   const secondaryName = String(secondaryIcon ?? '').trim();
   let secondary = null;
@@ -159,6 +166,12 @@ export function composeLogo({
       return {
         ok: false,
         error: `Secondary icon "${secondaryName}" was not found in Free icons.${hintText} Try search_icons first.`,
+      };
+    }
+    if (RESTRICTED_LOGO_CATEGORIES.has(secondary.c)) {
+      return {
+        ok: false,
+        error: `Secondary icon "${secondary.n}" belongs to "${secondary.c}", which contains trademarked marks or official flags strictly for editorial UI and cannot be used as your own brand logo. Choose a generic symbol via search_icons.`,
       };
     }
   }

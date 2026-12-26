@@ -35,7 +35,15 @@
     "templ",
     "python",
     "flutter",
-    "swift"
+    "swift",
+    "icon-system",
+    "design-system",
+    "svg-icons",
+    "mcp-server",
+    "icon-library",
+    "zero-dependency",
+    "dark-mode",
+    "logo-maker"
   ],
   "engines": {
     "node": ">=18.0.0"

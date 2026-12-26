@@ -1,6 +1,6 @@
 # linecut-mcp
 
-> Zero-dependency SVG icon MCP server, CLI, and logo composer for developers and AI agents (https://linecut.dev). Runs the Free core catalog offline (`outline` & `<mask>` `filled`, zero key) AND connects directly to the Studio Pro API (`/api/pro/status`, `/api/pro/search`, `/api/pro/render`) via `LINECUT_API_KEY` for Pro-only icon packs and all 12 styles across 11 frameworks. Compatible with Gemini, Cursor, Claude Code, Copilot, Codex, Grok, WorkBuddy, Qwen, DeepSeek, ZLM, Seedance, and standard Node apps.
+> Zero-dependency MIT SVG icon MCP server, CLI, and logo composer for developers and AI agents (https://linecut.dev). 100% Free offline core ($0, zero API key, zero OAuth) with 2 Free styles (`outline` & `<mask>` `filled`), 300 original Linecut Taut Squircle v10 masters, Road Signs & Speed Limits, and Plant & Fungi Taxonomy, writing plain owned source files across 11 frameworks with zero runtime lock-in. Optional `LINECUT_API_KEY` connects directly to the Studio Pro API (`/api/pro/status`, `/api/pro/search`, `/api/pro/render`) for Pro-only original & stock packs and all 12 styles. Compatible with Gemini, Cursor, Claude Code, Copilot, Codex, Grok, WorkBuddy, Qwen, DeepSeek, ZLM, Seedance, and standard Node apps.
 
 ## Quick Commands
 - MCP stdio server: `npx -y linecut-mcp` (or `npx -y github:kc-3333/linecut-mcp`, or `node ./bin/cli.mjs mcp`)
@@ -32,6 +32,7 @@
 - Supported Pro tools: `pro_status()`, `search_icons({ query, includePro?, tier? })` (automatically searches Free + Pro when `LINECUT_API_KEY` is set; pass `includePro: false` or `tier: "free"` for Free only), `get_icon_svg`, `get_icon_component`, and `batch_get_icons` (supports mixed Free offline + Pro API batches up to 25 icons).
 - All 12 coordinated styles: `outline`, `utility`, `sharp`, `thin`, `bold`, `filled`, `duotone`, `bulk`, `twotone`, `solid` (Contrast), `glass` (Apple iOS Liquid Glass), and `pixel`.
 - Pro-only collections: US S&P 500 Stocks, HK Hang Seng Stocks, AI & Dev, Trading & Charting, Global Signature Foods, Occupations, and Mascots.
+- Niche Guides: https://linecut.dev/guides/unify-app-icons | https://linecut.dev/guides/unique-svg-icons | https://linecut.dev/guides/svg-icon-mcp-server
 - MCP Discovery Card: https://linecut.dev/.well-known/mcp/server-card.json
 - Browser Studio & Pro Library: https://linecut.dev
 - Contact: support@linecut.dev
